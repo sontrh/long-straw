@@ -1,0 +1,136 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Long Straw: token launches decided by drawing straws</title>
+<meta name="description" content="A token launch on BNB Chain where everyone can check that the draw was fair and nobody can see who won it.">
+<meta property="og:title" content="Long Straw">
+<meta property="og:description" content="Everyone can check the draw. Nobody can see who won.">
+<link rel="icon" href="logo.svg" type="image/svg+xml">
+<link rel="stylesheet" href="style.css">
+<script type="module" src="main.js"></script>
+</head>
+<body>
+<header class="top">
+  <a class="brand" href="#/"><img src="logo.svg" alt="" width="34" height="34">Long Straw</a>
+  <nav>
+    <a href="#/try">Try it</a>
+    <a href="#/draws">Live draws</a>
+    <a href="#/new">Start a draw</a>
+    <a href="https://github.com/sontrh/long-straw">Code</a>
+  </nav>
+  <button id="wallet" class="quiet" type="button">Connect wallet</button>
+</header>
+
+<main id="home" data-view>
+  <section class="hero">
+    <div>
+      <h1>Draw straws for a token launch.</h1>
+      <p class="lead">Everyone can check that the draw was fair. Nobody can see who won.</p>
+      <p class="buttons"><a class="button" href="#/try">Draw a straw now</a> <a class="button quiet" href="#/draws">Live draws</a></p>
+      <p class="small">The first one needs no wallet and no money.</p>
+    </div>
+    <div class="fist" id="hero-fist" aria-hidden="true"></div>
+  </section>
+
+  <section class="sheet problem">
+    <h2>A raffle publishes its winners, or nobody believes it</h2>
+    <p>That list is a gift to the wrong people. Every winner's wallet can be copied, written to by scammers, watched
+      until it sells, and tied to everything else its owner did. So launches either name their winners or ask to be
+      trusted. Long Straw keeps the proof and drops the list.</p>
+  </section>
+
+  <section>
+    <h2>How it goes</h2>
+    <ol class="steps">
+      <li><b>Everyone puts in the same.</b> One ticket per wallet, one price. A ticket is a secret number; its public
+        half goes on the chain.</li>
+      <li><b>Nobody picks.</b> After entries close, the next number from <a href="https://drand.love">drand</a>, a public
+        random beacon, fixes the length of every straw. The contract checks the beacon's signature.</li>
+      <li><b>The longest win, and stay in the crowd.</b> You show your straw for a new wallet, with a proof that says: one
+        of these keys is mine, and this is its straw. It does not say which key. The contract checks that too.</li>
+      <li><b>The token launches on Flap.</b> The winners' money and half of the supply open the pool. The other half is
+        split between the winners, who pay exactly the opening price. All other tickets are refunded.</li>
+    </ol>
+  </section>
+
+  <section class="two">
+    <div class="sheet">
+      <h2>Everyone sees</h2>
+      <ul>
+        <li>which wallets entered, and what each paid</li>
+        <li>the beacon that decided, and that it was promised before entries closed</li>
+        <li>every straw that was shown, and that the longest won</li>
+        <li>the new wallets that got tokens or refunds</li>
+      </ul>
+    </div>
+    <div class="sheet dark">
+      <h2>Only you know</h2>
+      <ul>
+        <li>which straw is yours</li>
+        <li>whether you won</li>
+        <li>which new wallet is yours</li>
+      </ul>
+    </div>
+  </section>
+
+  <section class="sheet">
+    <h2>Nobody runs it</h2>
+    <p>The contract has no owner, no pause and no upgrade. After you enter, anyone can do every step: bring the beacon,
+      carry your claim, launch the token, hand out the seats. A small tip from each ticket pays whoever carries the claim,
+      so your new wallet needs no gas to begin with, and it receives a little to go on with.</p>
+    <table>
+      <thead><tr><th>If this happens</th><th>you get</th></tr></thead>
+      <tbody>
+        <tr><td>Your straw is too short</td><td>your ticket money back, without waiting for the launch</td></tr>
+        <tr><td>You show it too late</td><td>your ticket money back, whenever you come</td></tr>
+        <tr><td>Fewer than 8 enter, or the beacon never comes</td><td>everything back, tip included</td></tr>
+        <tr><td>Flap turns the launch down</td><td>your ticket money back a day later</td></tr>
+      </tbody>
+    </table>
+  </section>
+
+  <section>
+    <h2>What it cannot do</h2>
+    <ul class="plain">
+      <li><b>Hide that you entered.</b> Only what became of your ticket is hidden.</li>
+      <li><b>Hide you from yourself.</b> Send the refund or the tokens from the new wallet to the old one, and everyone can
+        see they belong together. The contract refuses to pay a wallet that entered; the rest is up to you.</li>
+      <li><b>Make a crowd.</b> You hide among the tickets in your box: up to 255, but only as many as there are.</li>
+      <li><b>Count people.</b> One ticket per wallet is not one per person. A draw can ask for a token that one person has
+        once, such as Binance's account token BABT.</li>
+      <li><b>Promise there are no mistakes.</b> Nobody has audited it. Today it runs on BNB Testnet, with play money.</li>
+    </ul>
+  </section>
+</main>
+
+<main id="try" data-view hidden>
+  <h1>A draw in this page</h1>
+  <p class="lead">You and 15 strangers. The contracts are the real ones, run inside your browser, and the random number
+    comes live from drand. Nothing here touches a wallet or a chain.</p>
+  <div id="practice"></div>
+</main>
+
+<main id="draws" data-view hidden>
+  <h1>Live draws</h1>
+  <p class="lead">On BNB Testnet, launching on Flap's own test portal. The money is play money, and our bots join every draw so that there is always company.</p>
+  <div id="draw-list" class="cards"></div>
+</main>
+
+<main id="draw" data-view hidden><div id="draw-page"></div></main>
+
+<main id="new" data-view hidden>
+  <h1>Start a draw</h1>
+  <p class="lead">Your token, launched on Flap by the people who drew the long straws. You get no free tokens and no early
+    seat; you earn the trading tax for the first 30 days.</p>
+  <div id="new-draw"></div>
+</main>
+
+<footer>
+  <p>Built for the BNB Privacy Hackathon. MIT licence. Not audited. Uses <a href="https://drand.love">drand</a>,
+    <a href="https://docs.flap.sh">Flap Pool Launch</a> and public <a href="https://nostr.com">Nostr</a> relays.</p>
+</footer>
+<div id="toast" role="status" aria-live="polite"></div>
+</body>
+</html>

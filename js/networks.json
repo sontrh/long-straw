@@ -1,0 +1,12 @@
+{
+  "97": {
+    "name": "BNB Testnet",
+    "rpc": ["https://bsc-testnet-rpc.publicnode.com", "https://bsc-testnet.drpc.org", "https://data-seed-prebsc-1-s1.bnbchain.org:8545"],
+    "explorer": "https://testnet.bscscan.com",
+    "factory": "",
+    "quotes": {
+      "0x190C989D5665a0e404B444b53CAE9AbCfb600157": { "symbol": "USD", "free": true },
+      "0x0000000000000000000000000000000000000000": { "symbol": "tBNB" }
+    }
+  }
+}

@@ -1,0 +1,106 @@
+// The live pages, used by a person with a wallet: start a draw, enter it, pull the straw, hand over the claim, see
+// how it ended, and check it. The chain is a copy of BNB Testnet with Flap's real Portal on it.
+import assert from "node:assert/strict";
+import { execFileSync } from "node:child_process";
+import fs from "node:fs";
+import path from "node:path";
+import { numberToHex } from "viem";
+import { readDraw, readEntrants, readLaunchers, tokenAbi } from "../../js/chain.js";
+import { publishClaim } from "../../js/nostr.js";
+import { makeClaim } from "../../js/ticket.js";
+import { openSite } from "./browser.mjs";
+import { setStage, USD } from "./stage.mjs";
+
+const OTHERS = 11, stage = await setStage(8570), { client, person, enter, until, log } = stage;
+const settings = JSON.parse(fs.readFileSync(new URL("../../js/networks.json", import.meta.url)));
+Object.assign(settings["97"], { rpc: [stage.rpc], factory: stage.factory, relays: [stage.relay.url] });
+const file = path.join(stage.folder, "networks.json");
+fs.writeFileSync(file, JSON.stringify(settings));
+execFileSync(process.execPath, [new URL("../../web/build.mjs", import.meta.url).pathname], { env: { ...process.env, NETWORKS: file }, stdio: "inherit" });
+
+const { page, errors, url, close } = await openSite(8572);
+const shot = async (name) => process.env.SHOTS && page.screenshot({ path: `${process.env.SHOTS}/${name}.png`, fullPage: true });
+const press = (name) => page.getByRole("button", { name, exact: true }).click();
+
+// A wallet, as browsers offer them. It says yes to everything and keeps a list of what it was asked.
+const visitor = await person("0.05"), asked = [];
+await page.exposeFunction("askWallet", async (method, params = []) => {
+  asked.push(method);
+  if (method === "eth_requestAccounts" || method === "eth_accounts") return [visitor.account.address];
+  if (method === "eth_chainId") return numberToHex(97);
+  if (method === "personal_sign") return visitor.account.signMessage({ message: { raw: params[0] } });
+  if (method === "eth_sendTransaction") {
+    const [{ to, data, value }] = params;
+    return visitor.wallet.sendTransaction({ to, data, value: value && BigInt(value) });
+  }
+  return client.request({ method, params });
+});
+await page.addInitScript(() => {
+  window.ethereum = { request: ({ method, params }) => window.askWallet(method, params), on() {} };
+});
+
+await page.goto(`${url}#/new`);
+await page.getByLabel("Token name").fill("Seen in a browser");
+await page.getByLabel("Symbol").fill("SEEN");
+await page.getByLabel("Ticket price").fill("500");
+await page.getByLabel("Seats").fill("4");
+await page.evaluate(() => { document.querySelector("[name=open]").options[0].value = "75"; }); // no time for five minutes
+await page.getByLabel("Entries close in").selectOption({ index: 0 });
+await page.getByText("exactly 2,000 USD will open the pool").waitFor();
+await shot("new");
+await press("Start the draw");
+await page.getByRole("heading", { name: "Seen in a browser" }).waitFor();
+const [launcher] = await readLaunchers(client, stage.factory);
+assert.ok(page.url().endsWith(launcher));
+log("a draw started from the page:", launcher);
+
+await press("Enter the draw");
+await page.getByText("You are in. Come back").waitFor();
+const players = await Promise.all(Array.from({ length: OTHERS }, async () => enter(await person("0.01"), launcher)));
+log("entered from the page, and", players.length, "others with us");
+await shot("entered");
+const [saved] = await Promise.all([page.waitForEvent("download"), press("Save my ticket")]);
+
+const draw = await until(launcher, ["claiming"]), keys = (await readEntrants(client, draw)).map(({ key }) => key);
+log("drawn");
+// Everything in this browser is lost. The file brings the ticket back, without the wallet that entered.
+await page.evaluate(() => localStorage.clear());
+await page.reload();
+await page.getByRole("button", { name: "Open a ticket file" }).waitFor();
+await page.locator("input[type=file]").setInputFiles(await saved.path());
+await press("Pull my straw");
+await page.getByText(/Your straw is .* long/).waitFor();
+await shot("straw");
+const input = page.getByLabel("New wallet", { exact: true });
+await input.fill(visitor.account.address);
+await press("Hand over the claim");
+await page.getByText("Being paid here would show everyone").waitFor();
+const fresh = (await person("0")).account.address;
+await input.fill(fresh);
+await press("Hand over the claim");
+await page.getByText(/It is the \w+ on the table/).waitFor();
+log("the page's claim was carried");
+await shot("shown");
+
+for (const { ticket, fresh } of players) await publishClaim(97, makeClaim(ticket, { ...draw, keys }, fresh), [stage.relay.url]);
+const { token } = await until(launcher, ["launched"]);
+await page.getByText(/You won\. The tokens are in|Your money is back in/).waitFor();
+const balance = (token) => client.readContract({ address: token, abi: tokenAbi, functionName: "balanceOf", args: [fresh] });
+const won = await page.getByText("You won.").isVisible();
+assert.equal(await balance(token) > 0n, won);
+assert.equal(await balance(USD) > 0n, !won);
+assert.equal((await readDraw(client, launcher)).seatsTaken, 4);
+log(won ? "won" : "lost", "and the page says so");
+
+await press("Check");
+await page.locator(".todo li").nth(4).waitFor();
+assert.equal(await page.locator(".todo li.done").count(), 5, await page.locator(".todo").innerText());
+await shot("checked");
+await page.goto(`${url}#/draws`);
+await page.getByText("12 straws shown, 4 seats taken").waitFor();
+await shot("draws");
+assert.ok(!asked.some((method) => /sign/i.test(method) && method !== "personal_sign"), "the page asks for plain signatures only");
+assert.deepEqual(errors, []);
+await close();
+log("checked in the page, too");
+process.exit(0);
