@@ -46,6 +46,7 @@ fromLastTime((wallet) => {
 export async function connectWallet() {
   if (!account && several() || !provider) use(await pickWallet());
   if (!provider) throw new Error("No wallet found in this browser. On a phone, open this page inside your wallet's app. The practice round needs none.");
+  if (!account && provider.networkFirst) await comeOver();
   changed(await ask("eth_requestAccounts"));
   await comeOver();
   return account;
