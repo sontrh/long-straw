@@ -84,19 +84,28 @@ async function join(draw) {
 }
 
 const handed = new Map(); // straw => when its claim was last handed to the relays
+const allShown = new Set(); // draws where every straw of ours is on the table, or where we were not
 async function show(draw) {
+  if (allShown.has(draw.launcher)) return;
   const entrants = await readEntrants(client, draw), keys = entrants.map(({ key }) => key);
   const shown = new Set((await readClaims(client, draw)).map(({ straw }) => straw));
+  let missing = 0, given = 0;
   for (let i = 0; i < PLAYERS; i++) {
     const player = derive(draw.launcher, i, "player"), at = { chainId: CHAIN, launcher: draw.launcher };
     if (!entrants.some(({ wallet }) => wallet === player.address)) continue;
     const ticket = ticketFromSignature(await player.signMessage({ message: ticketMessage(at) }), at), { straw } = strawFor(ticket, draw);
-    if (shown.has(straw) || now() - (handed.get(straw) ?? 0) < 300) continue;
+    if (shown.has(straw)) continue;
+    missing++;
+    if (now() - (handed.get(straw) ?? 0) < 300) continue;
     const taken = await publishClaim(CHAIN, makeClaim(ticket, { ...draw, keys }, derive(draw.launcher, i, "new wallet").address), relays);
-    if (taken) handed.set(straw, now());
+    if (taken) {
+      handed.set(straw, now());
+      given++;
+    }
     await pause(1 + Math.random() * 8); // people do not all come at once
   }
-  log(draw.config.symbol, "our straws are on the relays");
+  if (!missing) allShown.add(draw.launcher);
+  if (given) log(draw.config.symbol, given, "of our straws are on the relays");
 }
 
 const over = new Map(); // finished draws, and when we first saw them so. Infinity: our money is out.
