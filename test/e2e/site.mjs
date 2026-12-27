@@ -40,16 +40,25 @@ await page.getByLabel("Seats").fill("4");
 await page.evaluate(() => { document.querySelector("[name=open]").options[0].value = "75"; }); // no time for five minutes
 await page.getByLabel("Entries close in").selectOption({ index: 0 });
 await page.getByText("exactly 2,000 USD will open the pool").waitFor();
+// Flap's store for pictures is played here. Somebody who says no in the wallet and tries again stores theirs once.
+let stored = 0;
+await page.route("https://funcs.flap.sh/api/upload", (route) => { stored++; return route.fulfill({ json: { data: { create: "bafkreipicture" } }, headers: { "access-control-allow-origin": "*" } }); });
+await page.locator("input[name=picture]").setInputFiles({ name: "straw.svg", mimeType: "image/svg+xml", buffer: fs.readFileSync(new URL("../../web/logo.svg", import.meta.url)) });
 await shot("new");
+wallet.no.add(1);
 await press("Start the draw");
 await wallet.pickWrong(() => press("Start the draw"));
+await page.getByText("User rejected the request").waitFor();
+await press("Start the draw");
 await page.getByRole("heading", { name: "Seen in a browser" }).waitFor();
 const [launcher] = await readLaunchers(client, stage.factory);
+assert.equal((await readDraw(client, launcher)).config.meta, "bafkreipicture");
+assert.equal(stored, 1, "the picture was stored once");
 assert.ok(page.url().endsWith(launcher));
 log("a draw started from the page:", launcher);
 
 // Somebody who says no half way can go on where they stopped.
-wallet.no.add(3);
+wallet.no.add(4);
 await press("Enter the draw");
 await page.getByText("User rejected the request").waitFor();
 wallet.forgets();

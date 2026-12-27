@@ -21,6 +21,13 @@ async function upload(picture, description, website, creator) {
   if (!data?.create) throw new Error(errors?.[0]?.message ?? "Flap did not take the picture.");
   return data.create;
 }
+let stored = {};
+/** Somebody who says no in the wallet and tries again does not store the same picture twice. */
+async function store(picture, ...rest) {
+  const what = JSON.stringify([picture.name, picture.size, picture.lastModified, ...rest]);
+  if (stored.what !== what) stored = { what, id: await upload(picture, ...rest) };
+  return stored.id;
+}
 
 export function newDraw(root) {
   const field = (label, hint, input) => el("label", label, input, el("small", hint));
@@ -63,7 +70,7 @@ export function newDraw(root) {
       if (values.gate && !isAddress(values.gate)) throw new Error("The last field is not an address.");
       await connectWallet();
       button.textContent = "Starting…";
-      const meta = values.picture.size ? await upload(values.picture, values.description, values.website, address()) : "";
+      const meta = values.picture.size ? await store(values.picture, values.description, values.website, address()) : "";
       const config = {
         name: values.name, symbol: values.symbol, meta, quoteToken: values.quoteToken, ticketPrice: parseEther(values.ticketPrice),
         seats: BigInt(values.seats), closesAt: BigInt(Math.floor(Date.now() / 1000) + Number(values.open)), claimWindow: BigInt(values.claimWindow),
