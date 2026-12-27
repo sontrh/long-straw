@@ -10,6 +10,10 @@
   <a href="https://github.com/sontrh/long-straw/actions/workflows/ci.yml"><img src="https://github.com/sontrh/long-straw/actions/workflows/ci.yml/badge.svg" alt="ci"></a>
 </p>
 
+<p align="center">
+  <img src="docs/story.jpg" alt="How it works, in four pictures. 1: Everybody buys one ticket, at one price. 2: A public number makes straws long or short. 3: A new wallet proves: one of these is mine. 4: Everyone can check it, nobody sees who won." width="860">
+</p>
+
 Long Straw is a launcher for [Flap Pool Launch](https://docs.flap.sh) on BNB Chain. Everybody buys one ticket at one price. A public random beacon fixes the length of every ticket's straw, and the longest straws win a seat in the launch. Winners claim from a new wallet with a zero-knowledge proof that says "one of these tickets is mine, and this is its straw", and not which one.
 
 **[Try it in your browser](https://sontrh.github.io/long-straw/#/try)**: the real contracts and a live random beacon, no wallet needed. It takes a minute.

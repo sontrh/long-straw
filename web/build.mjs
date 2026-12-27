@@ -17,4 +17,4 @@ await build({
     setup: ({ onLoad }) => process.env.NETWORKS && onLoad({ filter: /networks\.json$/ }, () => ({ contents: fs.readFileSync(process.env.NETWORKS, "utf8"), loader: "json" })),
   }],
 });
-for (const file of ["index.html", "style.css", "logo.svg", "hand.svg", "fonts"]) fs.cpSync(here(file), here(`../dist/${file}`), { recursive: true });
+for (const file of ["index.html", "style.css", "logo.svg", "card.jpg", "hand.svg", "fonts"]) fs.cpSync(here(file), here(`../dist/${file}`), { recursive: true });
