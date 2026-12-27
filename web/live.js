@@ -8,7 +8,7 @@ import { comeForward, whoCame } from "../js/forward.js";
 import { publishClaim } from "../js/nostr.js";
 import { boxCount, boxMembers, chanceOf, lengthOf } from "../js/straw.js";
 import { makeClaim, strawFor, ticketFromFile, ticketFromSignature, ticketMessage, ticketToFile } from "../js/ticket.js";
-import { clock, el, fist, percent, place, reason, save, short, show, table, toast, wait } from "./ui.js";
+import { clock, copy, el, fist, percent, place, reason, save, short, show, table, toast, wait } from "./ui.js";
 import { address, connectWallet, signMessage, write } from "./wallet.js";
 
 const CHAIN = 97, DAY = 86_400, network = networks[CHAIN];
@@ -49,6 +49,11 @@ function kept(launcher, wallet) {
   const saved = JSON.parse(localStorage.getItem(slot(launcher, wallet)) ?? "null");
   return saved && { ...saved, ticket: ticketFromFile(saved.file) };
 }
+
+// The keys of the wallets that were made here. The browser inside a wallet's app may not save files, and then the money
+// would be gone with the page.
+const MADE = `long-straw:${CHAIN}:wallets`;
+const madeHere = () => JSON.parse(localStorage.getItem(MADE) ?? "{}");
 
 /** @param came  the proof of somebody who came forward, if there is one in the link */
 export function drawPage(root, launcher, came) {
@@ -206,6 +211,12 @@ export function drawPage(root, launcher, came) {
       })));
   }
 
+  /** The way to the key of a wallet that was made here. For any other there is none. */
+  const keyOf = (wallet) => madeHere()[wallet] && el("p.small", "You made this wallet here. ", button("Copy its key", async () => {
+    await copy(madeHere()[wallet]);
+    toast("Copied. Import it into your wallet app, and show it to nobody.");
+  }, "link"), " if the file is gone.");
+
   function drawClaim(title, saved) {
     const { ticket } = saved, keys = entrants.map(({ key }) => key);
     if (!keys.some((key) => same(key, ticket.key))) return show(mine, title, el("p", "This ticket did not enter this draw."));
@@ -223,13 +234,13 @@ export function drawPage(root, launcher, came) {
             : draw.stage === "ready" ? ["You have a seat. The tokens go to ", wallet, " with the launch."]
               : draw.stage === "launched" ? ["You won. The tokens ", claim.settled ? "are" : "will be", " in ", wallet, "."]
                 : ["There was no launch. Your money ", claim.settled ? "is back in " : "goes back to ", wallet, "."]
-          : [draw.stage === "calledOff" ? "There was no launch." : claim.time > draw.claimsEnd ? "It came too late for a seat." : "Not among the longest.", " Your money ", claim.settled ? "is back in " : "goes back to ", wallet, "."]),
+          : [draw.stage === "calledOff" ? "There was no launch." : claim.time > draw.claimsEnd ? "It came too late for a seat." : "Not among the longest.", " Your money ", claim.settled ? "is back in " : "goes back to ", wallet, "."]), keyOf(claim.recipient),
       !over && !claim.seat && !claim.settled && el("p.buttons", button("Send it now", async () => {
         const number = BigInt(claims.indexOf(claim));
         await call("settle", [number, number + 1n]);
       })), over && el("p.small", "Only you know that this straw is yours. If you want others to know, ", button("make a link that proves it", async () => {
         const proof = comeForward(ticket, { ...draw, keys }), url = `${location.href.split("#")[0]}#/draw/${launcher}/${proof}`;
-        await navigator.clipboard.writeText(url);
+        await copy(url);
         toast("Copied. Whoever gets this link sees that your ticket drew this straw, and can pass it on. It cannot be taken back.");
       }, "link"), "."), actions());
     }
@@ -242,16 +253,19 @@ export function drawPage(root, launcher, came) {
       const input = el("input", {
         placeholder: "0x… a wallet that never entered", spellcheck: false, "aria-label": "New wallet", value: typed, oninput: () => { typed = input.value; },
       });
-      const visitor = address(), entered = entrants.some(({ wallet }) => same(wallet, visitor));
+      const visitor = address(), entered = entrants.some(({ wallet }) => same(wallet, visitor)), key = el("div");
+      show(key, keyOf(typed));
       show(content, el("p", size, draw.stage !== "claiming" ? "It is too late for a seat. Your money is still yours."
         : chance ? `Your chance of a seat now: ${percent(chance)}. Nobody else can tell.` : "Too short: the seats are held by longer ones. Your money is waiting."),
       el("label", chance ? "Show it, for a new wallet" : "Send the money to a new wallet", input),
       el("p.small", { style: { margin: "8px 0 14px" } }, "No new wallet at hand? ", el("button.link", { type: "button", onclick: () => {
-        const key = generatePrivateKey(), account = privateKeyToAccount(key);
-        input.value = typed = account.address;
-        save(`new-wallet-${account.address.slice(2, 8)}.json`, JSON.stringify({ address: account.address, privateKey: key }, null, 2));
+        const privateKey = generatePrivateKey(), { address } = privateKeyToAccount(privateKey);
+        localStorage.setItem(MADE, JSON.stringify({ ...madeHere(), [address]: privateKey }));
+        input.value = typed = address;
+        save(`new-wallet-${address.slice(2, 8)}.json`, JSON.stringify({ address, privateKey }, null, 2));
+        show(key, keyOf(address));
         toast("Saved its private key as a file. Import it into your wallet app.");
-      } }, "Make one here"), " and keep the file."),
+      } }, "Make one here"), " and keep the file."), key,
       el("p.buttons", button("Hand over the claim", async (node) => {
         const made = await prepare(node, input.value.trim());
         const relays = await publishClaim(CHAIN, made, network.relays);

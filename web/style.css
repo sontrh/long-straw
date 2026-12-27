@@ -1,5 +1,6 @@
-@font-face { font-family: Bricolage; src: url(fonts/bricolage.woff2) format("woff2"); font-weight: 200 800; font-display: swap; }
-@font-face { font-family: Figtree; src: url(fonts/figtree.woff2) format("woff2"); font-weight: 300 900; font-display: swap; }
+/* Names come in any language. These fonts would drop accents that they do not have, so they only get what they know. */
+@font-face { font-family: Bricolage; src: url(fonts/bricolage.woff2) format("woff2"); font-weight: 200 800; font-display: swap; unicode-range: U+0-24F, U+2000-2BFF; }
+@font-face { font-family: Figtree; src: url(fonts/figtree.woff2) format("woff2"); font-weight: 300 900; font-display: swap; unicode-range: U+0-24F, U+2000-2BFF; }
 
 :root {
   color-scheme: light;
@@ -138,3 +139,8 @@ input, select, textarea { font: inherit; padding: 10px 12px; border: 1.5px solid
   .straws li { grid-template-columns: 1fr 66px 94px; gap: 8px; }
 }
 @media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation: none !important; transition: none !important; } html { scroll-behavior: auto; } }
+
+/* which of several wallets */
+.wallets { border: 0; border-radius: var(--round); background: var(--paper); color: var(--ink); box-shadow: 0 18px 50px -10px #0006; padding: 24px; width: min(340px, 88vw); }
+.wallets[open] { display: grid; gap: 12px; } .wallets::backdrop { background: #2c241c99; }
+.wallets h2 { margin: 0 0 .2em; } .wallets button { display: flex; align-items: center; gap: 12px; text-align: left; background: #fff; color: var(--ink); box-shadow: 0 0 0 1.5px var(--line) inset, 0 3px 0 var(--line); } .wallets img { width: 28px; height: 28px; border-radius: 6px; }

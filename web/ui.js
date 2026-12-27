@@ -47,6 +47,11 @@ export function save(name, text) {
   setTimeout(() => URL.revokeObjectURL(link.href), 1000);
 }
 
+/** Not every browser lets a page write to the clipboard. */
+export async function copy(text) {
+  try { await navigator.clipboard.writeText(text); } catch { prompt("Copy this:", text); }
+}
+
 /** The fist: how far each straw sticks out, 0 to 1. `mine` is the index of the golden one. */
 export function fist(outs, mine = -1) {
   return outs.map((out, i) => el("i", {

@@ -120,7 +120,7 @@ It is made in the browser, in about a second.
 ## Try it
 
 - **[Practice round](https://sontrh.github.io/long-straw/#/try)**: you against 15 made-up players. The page runs the contracts of `src/` in an EVM of its own and asks drand for a real beacon. At the end it lets you try to cheat, and to point at a winner.
-- **[Live draws](https://sontrh.github.io/long-straw/#/draws)** on BNB Testnet, on Flap's own test Portal. Tickets are paid in Flap's test dollars, which the page mints for you, so you only need a little [test BNB](https://www.bnbchain.org/en/testnet-faucet) for gas. Our bots join every draw there, so you never have to find a crowd. Theirs is not a crowd to hide in: they are for practice.
+- **[Live draws](https://sontrh.github.io/long-straw/#/draws)** on BNB Testnet, on Flap's own test Portal. Tickets are paid in Flap's test dollars, which the page mints for you, so you only need a little [test BNB](https://docs.bnbchain.org/bnb-smart-chain/developers/faucet/) for gas. Our bots join every draw there, so you never have to find a crowd. Theirs is not a crowd to hide in: they are for practice.
 - **[Start a draw](https://sontrh.github.io/long-straw/#/new)** of your own.
 
 ### Run a carrier

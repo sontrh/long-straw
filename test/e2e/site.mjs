@@ -4,6 +4,7 @@ import assert from "node:assert/strict";
 import { execFileSync } from "node:child_process";
 import fs from "node:fs";
 import path from "node:path";
+import { privateKeyToAccount } from "viem/accounts";
 import { readDraw, readEntrants, readLaunchers, tokenAbi } from "../../js/chain.js";
 import { publishClaim } from "../../js/nostr.js";
 import { makeClaim } from "../../js/ticket.js";
@@ -35,6 +36,7 @@ await page.getByLabel("Entries close in").selectOption({ index: 0 });
 await page.getByText("exactly 2,000 USD will open the pool").waitFor();
 await shot("new");
 await press("Start the draw");
+await wallet.pickWrong(() => press("Start the draw"));
 await page.getByRole("heading", { name: "Seen in a browser" }).waitFor();
 const [launcher] = await readLaunchers(client, stage.factory);
 assert.ok(page.url().endsWith(launcher));
@@ -71,8 +73,8 @@ const input = page.getByLabel("New wallet", { exact: true });
 await input.fill(visitor.account.address);
 await press("Hand over the claim");
 await page.getByText("Being paid here would show everyone").waitFor();
-const fresh = (await person("0")).account.address;
-await input.fill(fresh);
+await press("Make one here");
+const fresh = await input.inputValue();
 await press("Hand over the claim");
 await page.getByText(/It is the \w+ on the table/).waitFor();
 log("the page's claim was carried");
@@ -88,8 +90,13 @@ assert.equal(await balance(USD) > 0n, !won);
 assert.equal((await readDraw(client, launcher)).seatsTaken, 4);
 log(won ? "won" : "lost", "and the page says so");
 
-// Coming forward: a link that proves it, for somebody with no wallet and no ticket.
+// The file with the key of the new wallet was never saved, but the money is not lost.
 await page.context().grantPermissions(["clipboard-read", "clipboard-write"]);
+await press("Copy its key");
+await page.getByText("show it to nobody").waitFor();
+assert.equal(privateKeyToAccount(await page.evaluate(() => navigator.clipboard.readText())).address, fresh);
+
+// Coming forward: a link that proves it, for somebody with no wallet and no ticket.
 await press("make a link that proves it");
 await page.getByText("It cannot be taken back").waitFor();
 const proof = await page.evaluate(() => navigator.clipboard.readText()), reader = await page.context().browser().newPage();

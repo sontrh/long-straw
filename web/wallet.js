@@ -1,51 +1,69 @@
 // The visitor's wallet, through the interface every browser wallet offers.
-import { createWalletClient, custom, numberToHex } from "viem";
+import { createWalletClient, custom, getAddress, numberToHex } from "viem";
 import { bscTestnet } from "viem/chains";
 import { networks } from "../js/chain.js";
+import { fromLastTime, pickWallet, several } from "./pick-wallet.js";
 import { $, short } from "./ui.js";
 
-const chain = bscTestnet;
+const chain = bscTestnet, network = networks[chain.id];
 let provider, account, shown = "";
 const watchers = new Set();
 
 export const address = () => account;
 export const onWallet = (watcher) => watchers.add(watcher);
-/** The accounts that the wallet shows us, the one in use first. It says the same more than once. */
+/** The accounts that the wallet shows us, the one in use first. It says the same more than once, and in small letters. */
 function changed(accounts) {
   if (accounts.join() === shown) return;
   shown = accounts.join();
-  account = accounts[0];
+  account = accounts[0] && getAddress(accounts[0]);
   $("#wallet").textContent = account ? short(account) : "Connect wallet";
   watchers.forEach((watcher) => watcher(account));
 }
-
-/** Take the first wallet that shows up. If it knows this page from an earlier visit, nobody has to be asked again. */
-function meet(found) {
-  if (provider || !found) return;
-  provider = found;
-  provider.on?.("accountsChanged", changed);
-  provider.request({ method: "eth_accounts" }).then(changed, () => {});
-}
-meet(window.ethereum);
-window.addEventListener("eip6963:announceProvider", ({ detail }) => meet(detail.provider));
-window.dispatchEvent(new Event("eip6963:requestProvider"));
 
 /** A question to the wallet. */
 const ask = (method, params) => provider.request({ method, params }).catch((error) => {
   throw error.code === -32002 ? new Error("Your wallet still waits for an answer to an earlier question. Open it.") : error;
 });
+/** From now on the page talks to this wallet, and does not listen to another any more. */
+function use(wallet) {
+  if (wallet === provider) return;
+  provider = wallet;
+  provider?.on?.("accountsChanged", (accounts) => wallet === provider && changed(accounts));
+}
+/** Some wallets do not know every network. The next click asks which one to take again. */
+function letGo(error) {
+  if (!error.code || error.code === 4001) throw error;
+  provider = undefined;
+  changed([]);
+  throw new Error(`This wallet does not come over to ${network.name}: ${error.message}`);
+}
+// A wallet that knows this page from an earlier visit says so without asking anybody.
+fromLastTime((wallet) => {
+  use(wallet);
+  ask("eth_accounts").then(changed, () => {});
+});
 
 export async function connectWallet() {
+  if (!account && several() || !provider) use(await pickWallet());
   if (!provider) throw new Error("No wallet found in this browser. On a phone, open this page inside your wallet's app. The practice round needs none.");
   changed(await ask("eth_requestAccounts"));
   await comeOver();
   return account;
 }
-/** Lets the visitor pick another account. A wallet shows a page only the accounts that were picked for it, so switching
- *  over in the wallet is not enough. */
+/** Not every wallet has more than one account. */
+const oneAccount = (error) => { if (![4200, -32601, -32004].includes(error.code)) throw error; };
+/** Lets the visitor pick another account, or another wallet. A wallet shows a page only the accounts that were picked for
+ *  it, so switching over in the wallet is not enough. */
 export async function chooseWallet() {
-  await ask("wallet_requestPermissions", [{ eth_accounts: {} }]);
-  changed(await ask("eth_accounts"));
+  const before = provider;
+  if (several()) use(await pickWallet());
+  try {
+    if (provider === before) await ask("wallet_requestPermissions", [{ eth_accounts: {} }]).catch(oneAccount);
+    changed(await ask("eth_requestAccounts"));
+  } catch (error) {
+    use(before);
+    throw error;
+  }
   return account;
 }
 
@@ -60,14 +78,14 @@ async function comeOver() {
     // The words of the public list at chainid.network. About any others, wallets warn their owner.
     await ask("wallet_addEthereumChain", [{
       chainId, chainName: "BNB Smart Chain Testnet", nativeCurrency: { name: "tBNB", symbol: "tBNB", decimals: 18 },
-      rpcUrls: [networks[chain.id].rpc[0]], blockExplorerUrls: [networks[chain.id].explorer],
-    }]);
+      rpcUrls: [network.rpc[0]], blockExplorerUrls: [network.explorer],
+    }]).catch(letGo);
   }
 }
 
 /** Without this, a wallet that is out of gas says so in words that nobody understands. */
 async function canPay(chain, price, value = 0n, gas = 0n) {
-  if (await chain.getBalance({ address: account }) <= value + gas * price) throw new Error("This wallet has too little test BNB for that. Get some at www.bnbchain.org/en/testnet-faucet");
+  if (await chain.getBalance({ address: account }) <= value + gas * price) throw new Error("This wallet has too little test BNB for that. How to get some: docs.bnbchain.org/bnb-smart-chain/developers/faucet");
 }
 
 const client = () => createWalletClient({ account, chain, transport: custom(provider) });
