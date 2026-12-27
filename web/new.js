@@ -61,7 +61,7 @@ export function newDraw(root) {
     try {
       if (!network.factory) throw new Error("The contracts are not on this chain yet.");
       if (values.gate && !isAddress(values.gate)) throw new Error("The last field is not an address.");
-      if (!address()) await connectWallet();
+      await connectWallet();
       button.textContent = "Starting…";
       const meta = values.picture.size ? await upload(values.picture, values.description, values.website, address()) : "";
       const config = {

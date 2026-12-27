@@ -4,12 +4,12 @@ import assert from "node:assert/strict";
 import { execFileSync } from "node:child_process";
 import fs from "node:fs";
 import path from "node:path";
-import { numberToHex } from "viem";
 import { readDraw, readEntrants, readLaunchers, tokenAbi } from "../../js/chain.js";
 import { publishClaim } from "../../js/nostr.js";
 import { makeClaim } from "../../js/ticket.js";
 import { openSite } from "./browser.mjs";
 import { setStage, USD } from "./stage.mjs";
+import { giveWallet } from "./wallet.mjs";
 
 const OTHERS = 11, stage = await setStage(8570), { client, person, enter, until, log } = stage;
 const settings = JSON.parse(fs.readFileSync(new URL("../../js/networks.json", import.meta.url)));
@@ -22,22 +22,8 @@ const { page, errors, url, close } = await openSite(8572);
 const shot = async (name) => process.env.SHOTS && page.screenshot({ path: `${process.env.SHOTS}/${name}.png`, fullPage: true });
 const press = (name) => page.getByRole("button", { name, exact: true }).click();
 
-// A wallet, as browsers offer them. It says yes to everything and keeps a list of what it was asked.
-const visitor = await person("0.05"), asked = [];
-await page.exposeFunction("askWallet", async (method, params = []) => {
-  asked.push(method);
-  if (method === "eth_requestAccounts" || method === "eth_accounts") return [visitor.account.address];
-  if (method === "eth_chainId") return numberToHex(97);
-  if (method === "personal_sign") return visitor.account.signMessage({ message: { raw: params[0] } });
-  if (method === "eth_sendTransaction") {
-    const [{ to, data, value, gas }] = params;
-    return visitor.wallet.sendTransaction({ to, data, value: value && BigInt(value), gas: gas && BigInt(gas) });
-  }
-  return client.request({ method, params });
-});
-await page.addInitScript(() => {
-  window.ethereum = { request: ({ method, params }) => window.askWallet(method, params), on() {} };
-});
+const visitor = await person("0.05"), wallet = await giveWallet(page, [visitor], { chainId: 97, client });
+const short = (address) => `${address.slice(0, 6)}…${address.slice(-4)}`;
 
 await page.goto(`${url}#/new`);
 await page.getByLabel("Token name").fill("Seen in a browser");
@@ -54,8 +40,18 @@ const [launcher] = await readLaunchers(client, stage.factory);
 assert.ok(page.url().endsWith(launcher));
 log("a draw started from the page:", launcher);
 
+// Somebody who says no half way can go on where they stopped.
+wallet.no.add(3);
+await press("Enter the draw");
+await page.getByText("User rejected the request").waitFor();
 await press("Enter the draw");
 await page.getByText("You are in. Come back").waitFor();
+assert.equal(wallet.sent.length, 4, "a draw, the test dollars, the approval and the entry, and nothing twice");
+assert.equal(wallet.added.chainName, "BNB Smart Chain Testnet");
+// The wallet knows this page by now, so nobody has to connect it again.
+await page.reload();
+await page.getByText("You are in. Come back").waitFor();
+assert.equal((await page.locator("#wallet").innerText()).toLowerCase(), short(visitor.account.address).toLowerCase());
 const players = await Promise.all(Array.from({ length: OTHERS }, async () => enter(await person("0.01"), launcher)));
 log("entered from the page, and", players.length, "others with us");
 await shot("entered");
@@ -99,7 +95,7 @@ await page.getByText("It cannot be taken back").waitFor();
 const proof = await page.evaluate(() => navigator.clipboard.readText()), reader = await page.context().browser().newPage();
 await reader.goto(proof);
 await reader.getByText("Your browser has checked the proof").waitFor();
-const said = await reader.locator(".forward").innerText(), short = (address) => `${address.slice(0, 6)}…${address.slice(-4)}`;
+const said = await reader.locator(".forward").innerText();
 assert.ok(said.includes(short(visitor.account.address)) && said.includes(won ? "It has a seat" : "It has no seat"), said);
 if (process.env.SHOTS) await reader.screenshot({ path: `${process.env.SHOTS}/forward.png` });
 await reader.goto(proof.slice(0, -1) + (proof.endsWith("0") ? "1" : "0"));
@@ -115,7 +111,7 @@ await shot("checked");
 await page.goto(`${url}#/draws`);
 await page.getByText("12 straws shown, 4 seats taken").waitFor();
 await shot("draws");
-assert.ok(!asked.some((method) => /sign/i.test(method) && method !== "personal_sign"), "the page asks for plain signatures only");
+assert.ok(!wallet.asked.some((method) => /sign/i.test(method) && method !== "personal_sign"), "the page asks for plain signatures only");
 assert.deepEqual(errors, []);
 await close();
 log("checked in the page, too");

@@ -29,8 +29,8 @@ async function route() {
 
 $("#wallet").addEventListener("click", async () => {
   try {
-    const { connectWallet } = await import("./wallet.js");
-    await connectWallet();
+    const { address, chooseWallet, connectWallet } = await import("./wallet.js");
+    await (address() ? chooseWallet : connectWallet)();
   } catch (error) {
     toast(reason(error));
   }
