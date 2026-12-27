@@ -82,6 +82,8 @@ The creator gets no free tokens and no early buy. They earn the trading tax, 1% 
 
 You hide among the tickets in your box. Tickets are dealt into boxes of up to 255 after the draw, by the seed, so nobody can arrange to share a box with somebody. Up to 255 tickets there is one box, and you hide among all of them.
 
+**Winners can come forward.** Hiding is the default, not a rule. The holder of a ticket can make a link that proves which straw it drew ([`js/forward.js`](js/forward.js)). Whoever opens it has their own browser check the proof against the chain. It works for one's own ticket only, and nothing about it goes on the chain.
+
 What shows afterwards is up to the winner. Sending the tokens home, from the new wallet to the old one, tells the whole story. So the contract refuses to pay a wallet that entered, winners and losers alike: if losers could take their refund at home, the winners would be whoever is left.
 
 ## The proof
@@ -148,6 +150,7 @@ npm test            # the JavaScript
 - **It hides who won, not who entered.** Entering is a public transaction.
 - **A crowd is only as good as its members.** If one person holds most of the tickets, everybody else hides among the few that are left.
 - **One ticket per wallet is not one per person.** Without a gate, somebody with many wallets has many tickets. They pay for each, and all have the same chance.
+- **A creator can enter too, from other wallets, and nobody can see it if they win.** The draw gives them no edge: their tickets cost the same and have the same chance as everybody's. A gate such as BABT holds one person to one ticket.
 - **Timing can give you away.** If you claim the minute you come online, somebody who watches both can guess. Claim when others do. The bot carries claims in shuffled batches for the same reason.
 - **drand has to be honest.** A threshold of its [operators](https://drand.love/docs/) working together could know the beacon early and pick lucky tickets.
 - **Straws nobody shows** go to nobody: the next longest takes the seat. Their money stays in the contract until the ticket is shown.
@@ -163,8 +166,19 @@ npm test            # the JavaScript
 
 | | BNB Testnet |
 |---|---|
-| Factory | not deployed yet |
+| Factory | [`0x57ee2cb78e0cb5a24344466255f406ac9516305c`](https://testnet.bscscan.com/address/0x57ee2cb78e0cb5a24344466255f406ac9516305c) |
 | Flap Portal | [`0x000042108465206185A077Edc3F3fd2b49060000`](https://testnet.bscscan.com/address/0x000042108465206185A077Edc3F3fd2b49060000) |
+
+The first two draws there, on 27 December 2026, each with 12 tickets of 500 test dollars and 6 seats, all played by our own bots:
+
+| | Draw 1 | Draw 2 |
+|---|---|---|
+| Launcher | [`0x1BFD…1cc4`](https://testnet.bscscan.com/address/0x1BFDF969ef890a892f6A669D4BD8055291BA1cc4) | [`0x934D…FC73`](https://testnet.bscscan.com/address/0x934D6825897433121277c7612f979BD9E620FC73) |
+| Beacon brought | [`0xd3b7…7630`](https://testnet.bscscan.com/tx/0xd3b76e703d13ad195c83139f8ca906ee64bb1cb41b3315820ed4431abc2e7630) | [`0x0efc…3b4a`](https://testnet.bscscan.com/tx/0x0efc12d8305cda7e7a5351bffb0bf0b8909a187e46841d1847315b4a11303b4a) |
+| Launch on Flap | [`0xc052…4a5a`](https://testnet.bscscan.com/tx/0xc052d38a8941ca4b7fd3bad429fcc788c2704009880067956200c372aeee4a5a) | [`0x08a8…7a6f`](https://testnet.bscscan.com/tx/0x08a8fcba94dc4e164789128c7ccf60924d260357778af711418a0978723d7a6f) |
+| Pool | [`0x53Ab…E95E`](https://testnet.bscscan.com/address/0x53Ab26f3Fd088b0D768Ee416CC72867EDBF0E95E) | [`0x8811…0f4E`](https://testnet.bscscan.com/address/0x8811DB29787f6E6389670b8f5c7ab628AFFF0f4E) |
+
+Read back from the chain afterwards: all 12 straws shown, the 6 longest in the seats, 83,333,333.33 tokens in each winner's new wallet, 500 dollars back in each other one, 3,000 dollars and 500,000,000 tokens in the pool, its shares burnt, and 2 of the token's smallest unit left in each launcher from rounding.
 
 ## Layout
 

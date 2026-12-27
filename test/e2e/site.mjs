@@ -92,6 +92,22 @@ assert.equal(await balance(USD) > 0n, !won);
 assert.equal((await readDraw(client, launcher)).seatsTaken, 4);
 log(won ? "won" : "lost", "and the page says so");
 
+// Coming forward: a link that proves it, for somebody with no wallet and no ticket.
+await page.context().grantPermissions(["clipboard-read", "clipboard-write"]);
+await press("make a link that proves it");
+await page.getByText("It cannot be taken back").waitFor();
+const proof = await page.evaluate(() => navigator.clipboard.readText()), reader = await page.context().browser().newPage();
+await reader.goto(proof);
+await reader.getByText("Your browser has checked the proof").waitFor();
+const said = await reader.locator(".forward").innerText(), short = (address) => `${address.slice(0, 6)}…${address.slice(-4)}`;
+assert.ok(said.includes(short(visitor.account.address)) && said.includes(won ? "It has a seat" : "It has no seat"), said);
+if (process.env.SHOTS) await reader.screenshot({ path: `${process.env.SHOTS}/forward.png` });
+await reader.goto(proof.slice(0, -1) + (proof.endsWith("0") ? "1" : "0"));
+await reader.reload();
+await reader.getByText("not from anybody in this draw").waitFor();
+await reader.close();
+log("came forward");
+
 await press("Check");
 await page.locator(".todo li").nth(4).waitFor();
 assert.equal(await page.locator(".todo li.done").count(), 5, await page.locator(".todo").innerText());

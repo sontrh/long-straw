@@ -1,12 +1,21 @@
 {
   "97": {
     "name": "BNB Testnet",
-    "rpc": ["https://bsc-testnet-rpc.publicnode.com", "https://bsc-testnet.drpc.org", "https://data-seed-prebsc-1-s1.bnbchain.org:8545"],
+    "rpc": [
+      "https://bsc-testnet-rpc.publicnode.com",
+      "https://bsc-testnet.drpc.org",
+      "https://data-seed-prebsc-1-s1.bnbchain.org:8545"
+    ],
     "explorer": "https://testnet.bscscan.com",
-    "factory": "",
+    "factory": "0x57ee2cb78e0cb5a24344466255f406ac9516305c",
     "quotes": {
-      "0x190C989D5665a0e404B444b53CAE9AbCfb600157": { "symbol": "USD", "free": true },
-      "0x0000000000000000000000000000000000000000": { "symbol": "tBNB" }
+      "0x190C989D5665a0e404B444b53CAE9AbCfb600157": {
+        "symbol": "USD",
+        "free": true
+      },
+      "0x0000000000000000000000000000000000000000": {
+        "symbol": "tBNB"
+      }
     }
   }
 }

@@ -3,9 +3,10 @@
 // its own, so that nobody has to find seven friends first. They play by the same rules, with play money. On a real
 // network this would be a fake crowd, so it refuses to run on one.
 //
-//   CROWD_KEY_FILE=~/crowd.key node bot/crowd.mjs [--players 12] [--open 10800] [--guests 12] [--rpc URL] [--factory 0x...]
+//   CROWD_KEY_FILE=~/crowd.key node bot/crowd.mjs [--players 12] [--open 10800] [--draws N] [--guests 12] [--rpc URL] [--factory 0x...]
 //
-// --open is how long its own draws take entries, in seconds; --guests, how many draws of others it joins in a day.
+// --open is how long its own draws take entries, in seconds; --draws, how many it opens before it stops, if ever;
+// --guests, how many draws of others it joins in a day.
 import fs from "node:fs";
 import { parseArgs } from "node:util";
 import { createWalletClient, encodeFunctionData, formatEther, http, parseAbi, parseEther } from "viem";
@@ -19,7 +20,7 @@ import { makeClaim, strawFor, ticketFromSignature, ticketMessage } from "../js/t
 const { values: options } = parseArgs({
   options: {
     players: { type: "string", default: "12" }, open: { type: "string", default: "10800" }, guests: { type: "string", default: "12" },
-    rest: { type: "string", default: "600" }, rpc: { type: "string" }, factory: { type: "string" }, relays: { type: "string" },
+    rest: { type: "string", default: "600" }, draws: { type: "string", default: "Infinity" }, rpc: { type: "string" }, factory: { type: "string" }, relays: { type: "string" },
   },
 });
 const CHAIN = 97, USD = "0x190C989D5665a0e404B444b53CAE9AbCfb600157", MULTICALL = "0xcA11bde05977b3631167028862bE2a173976CA11";
@@ -118,14 +119,15 @@ async function sweep(draw) {
 
 if (!factory) throw new Error("no factory: pass --factory");
 log("crowd", account.address);
-let opened = 0;
+let opened = 0, left = Number(options.draws);
 for (;;) {
   try {
     const draws = await Promise.all((await readLaunchers(client, factory, 12)).map((launcher) => readDraw(client, launcher)));
     // The minute is for nodes that are a little behind.
-    if (!draws.some(({ stage, creator }) => stage === "open" && creator === account.address) && now() - opened > 60) {
+    if (left > 0 && !draws.some(({ stage, creator }) => stage === "open" && creator === account.address) && now() - opened > 60) {
       await open();
       opened = now();
+      left--;
     }
     for (const draw of draws) if (draw.stage === "open" && draw.closesAt - now() > 45) await join(draw);
     for (const draw of draws) if (["launched", "calledOff"].includes(draw.stage)) await sweep(draw);

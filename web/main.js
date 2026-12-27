@@ -7,7 +7,7 @@ let leave;
 async function route() {
   leave?.();
   leave = undefined;
-  const [, name = "", argument] = location.hash.split("/"), view = { "": "home" }[name] ?? name;
+  const [, name = "", argument, more] = location.hash.split("/"), view = { "": "home" }[name] ?? name;
   if (!views.some(({ id }) => id === view)) return location.replace("#/");
   views.forEach((node) => { node.hidden = node.id !== view; });
   document.querySelectorAll("nav a").forEach((link) => link.toggleAttribute("aria-current", link.hash === `#/${name}`));
@@ -17,7 +17,7 @@ async function route() {
     if (view === "draws") await (await import("./live.js")).drawList($("#draw-list"));
     if (view === "new") (await import("./new.js")).newDraw($("#new-draw"));
     if (view === "draw") {
-      const page = (await import("./live.js")).drawPage($("#draw-page"), argument);
+      const page = (await import("./live.js")).drawPage($("#draw-page"), argument, more);
       const { onWallet } = await import("./wallet.js");
       onWallet(page.refresh);
       leave = page.stop;

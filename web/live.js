@@ -4,8 +4,9 @@ import { generatePrivateKey, privateKeyToAccount } from "viem/accounts";
 import { connect, mineSalt, networks, readClaims, readDraw, readEntrants, readLaunchers, strawAbi, tokenAbi, ZERO } from "../js/chain.js";
 import { bytesToHex, hexToBytes } from "../js/curve.js";
 import { fetchRound, randomness, roundAt, timeOf, uncompress } from "../js/drand.js";
+import { comeForward, whoCame } from "../js/forward.js";
 import { publishClaim } from "../js/nostr.js";
-import { boxCount, boxMembers, chanceOf } from "../js/straw.js";
+import { boxCount, boxMembers, chanceOf, lengthOf } from "../js/straw.js";
 import { makeClaim, strawFor, ticketFromFile, ticketFromSignature, ticketMessage, ticketToFile } from "../js/ticket.js";
 import { clock, el, fist, percent, place, reason, save, short, show, table, toast, wait } from "./ui.js";
 import { address, connectWallet, signMessage, write } from "./wallet.js";
@@ -49,9 +50,10 @@ function kept(launcher, wallet) {
   return saved && { ...saved, ticket: ticketFromFile(saved.file) };
 }
 
-export function drawPage(root, launcher) {
+/** @param came  the proof of somebody who came forward, if there is one in the link */
+export function drawPage(root, launcher, came) {
   let alive = true, draw, entrants = [], claims = [], quote, working = false, chosen = null, typed = "";
-  const mine = el(".sheet.dark"), everyone = el(".sheet"), head = el("div"), check = el("section.sheet", { hidden: true, style: { "margin-top": "22px" } });
+  const mine = el(".sheet.dark"), everyone = el(".sheet"), head = el("div"), forward = el("div"), check = el("section.sheet", { hidden: true, style: { "margin-top": "22px" } });
   show(root, el("p", el("span.wait"), "Reading the chain…"));
 
   const button = (text, action, style = "") => {
@@ -80,10 +82,11 @@ export function drawPage(root, launcher) {
     if (entrants.length !== draw.entrantCount) entrants = await readEntrants(client, draw);
     if (claims.length !== draw.claimCount || draw.stage === "launched") claims = await readClaims(client, draw);
     if (!alive) return;
-    if (!before) show(root, head, el(".two", mine, everyone), check);
+    if (!before) show(root, head, forward, el(".two", mine, everyone), check);
     drawHead();
     if (force || before !== `${draw.stage} ${draw.entrantCount} ${draw.claimCount} ${address()}`) {
       drawEveryone();
+      if (came && BigInt(draw.seed)) drawForward();
       // Not while something is under way, or while somebody is typing.
       if (!working && (force || document.activeElement?.tagName !== "INPUT")) await drawMine();
     }
@@ -122,6 +125,14 @@ export function drawPage(root, launcher) {
         el("h3", { style: { "margin-top": "20px" } }, "Who entered"),
       ] : el("p", draw.entrantCount ? "Who entered:" : "Nobody has entered yet."),
       el("ul.crowd", entrants.map(({ wallet }) => el("li", { className: same(wallet, address()) ? "me" : "" }, short(wallet)))));
+  }
+
+  function drawForward() {
+    const who = whoCame(came, { ...draw, keys: entrants.map(({ key }) => key) }), claim = who && claims.find(({ straw }) => straw === who.straw);
+    if (!who) return show(forward, el("p.note.forward", "This link is not from anybody in this draw. Somebody made it up, or it was cut short."));
+    const rank = claims.filter(({ straw }) => straw > who.straw).length + 1;
+    show(forward, el("p.note.forward", el("b", "Somebody came forward. "), "The wallet ", link("address", entrants[who.number].wallet), ` drew a straw ${(lengthOf(hexToBytes(who.straw.slice(2))) * 100).toFixed(1)} long, `,
+      claim ? [`the ${place(rank)} on the table. `, claim.seat ? ["It has a seat, for ", link("address", claim.recipient), "."] : "It has no seat."] : "and has not shown it.", " Your browser has checked the proof."));
   }
 
   async function drawMine() {
@@ -209,7 +220,11 @@ export function drawPage(root, launcher) {
       !over && !claim.seat && !claim.settled && el("p.buttons", button("Send it now", async () => {
         const number = BigInt(claims.indexOf(claim));
         await call("settle", [number, number + 1n]);
-      })), actions());
+      })), over && el("p.small", "Only you know that this straw is yours. If you want others to know, ", button("make a link that proves it", async () => {
+        const proof = comeForward(ticket, { ...draw, keys }), url = `${location.href.split("#")[0]}#/draw/${launcher}/${proof}`;
+        await navigator.clipboard.writeText(url);
+        toast("Copied. Whoever gets this link sees that your ticket drew this straw, and can pass it on. It cannot be taken back.");
+      }, "link"), "."), actions());
     }
     const content = el("div");
     show(mine, title, hand, content);
