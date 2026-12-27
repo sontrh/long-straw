@@ -70,10 +70,7 @@ export function drawPage(root, launcher, came) {
     const receipt = await client.waitForTransactionReceipt({ hash });
     if (receipt.status !== "success") throw new Error("The chain refused that transaction.");
   };
-  const call = async (functionName, args, value) => {
-    const { request } = await client.simulateContract({ account: address(), address: launcher, abi: strawAbi, functionName, args, value });
-    await sent(await write(request));
-  };
+  const call = async (functionName, args, value) => sent(await write(client, { address: launcher, abi: strawAbi, functionName, args, value }));
 
   async function refresh(force) {
     const fresh = await readDraw(client, launcher), before = draw && `${draw.stage} ${draw.entrantCount} ${draw.claimCount} ${address()}`;
@@ -189,9 +186,9 @@ export function drawPage(root, launcher, came) {
         if (!native) {
           const read = (functionName, args) => client.readContract({ address: token, abi: tokenAbi, functionName, args });
           at(1);
-          if (free && await read("balanceOf", [wallet]) < price) await sent(await write({ address: token, abi: tokenAbi, functionName: "mint", args: [wallet, price] }));
+          if (free && await read("balanceOf", [wallet]) < price) await sent(await write(client, { address: token, abi: tokenAbi, functionName: "mint", args: [wallet, price] }));
           at(free ? 2 : 1);
-          if (await read("allowance", [wallet, launcher]) < price) await sent(await write({ address: token, abi: tokenAbi, functionName: "approve", args: [launcher, price] }));
+          if (await read("allowance", [wallet, launcher]) < price) await sent(await write(client, { address: token, abi: tokenAbi, functionName: "approve", args: [launcher, price] }));
         }
         at(steps.length - 1);
         await call("enter", [ticket.key], deposit + (native ? price : 0n));

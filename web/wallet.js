@@ -39,4 +39,8 @@ export async function connectWallet() {
 
 const client = () => createWalletClient({ account, chain, transport: custom(provider) });
 export const signMessage = (message) => client().signMessage({ message });
-export const write = (request) => client().writeContract(request);
+/** Send a call if a dry run says it works. The chain moves on in between, so it takes some more gas along. */
+export async function write(chain, call) {
+  const what = { account, ...call }, { request } = await chain.simulateContract(what);
+  return client().writeContract({ ...request, gas: (await chain.estimateContractGas(what) * 13n) / 10n });
+}

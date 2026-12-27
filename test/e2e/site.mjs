@@ -30,8 +30,8 @@ await page.exposeFunction("askWallet", async (method, params = []) => {
   if (method === "eth_chainId") return numberToHex(97);
   if (method === "personal_sign") return visitor.account.signMessage({ message: { raw: params[0] } });
   if (method === "eth_sendTransaction") {
-    const [{ to, data, value }] = params;
-    return visitor.wallet.sendTransaction({ to, data, value: value && BigInt(value) });
+    const [{ to, data, value, gas }] = params;
+    return visitor.wallet.sendTransaction({ to, data, value: value && BigInt(value), gas: gas && BigInt(gas) });
   }
   return client.request({ method, params });
 });

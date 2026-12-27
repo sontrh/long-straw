@@ -69,8 +69,8 @@ export function newDraw(root) {
         seats: BigInt(values.seats), closesAt: BigInt(Math.floor(Date.now() / 1000) + Number(values.open)), claimWindow: BigInt(values.claimWindow),
         taxBps: BigInt(values.taxBps), gate: values.gate || ZERO,
       };
-      const { request } = await client.simulateContract({ account: address(), address: PORTAL, abi: portalAbi, functionName: "newLauncher", args: [network.factory, encodeConfig(config)] });
-      const receipt = await client.waitForTransactionReceipt({ hash: await write(request) });
+      const hash = await write(client, { address: PORTAL, abi: portalAbi, functionName: "newLauncher", args: [network.factory, encodeConfig(config)] });
+      const receipt = await client.waitForTransactionReceipt({ hash });
       const [log] = parseEventLogs({ abi: portalAbi, eventName: "FlapNewLauncherCreated", logs: receipt.logs });
       location.hash = `#/draw/${log.args.launcher}`;
     } catch (error) {
