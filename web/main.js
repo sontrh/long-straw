@@ -4,6 +4,14 @@ import { $, fist, reason, show, toast } from "./ui.js";
 const views = [...document.querySelectorAll("[data-view]")];
 let leave;
 
+/** If the site was updated while this page was open, the parts that it has not loaded yet have other names by now. */
+function renewed({ message }) {
+  if (!/dynamically imported module|Importing a module script failed/i.test(message) || Date.now() - sessionStorage.getItem("renewed") < 60_000) return false;
+  sessionStorage.setItem("renewed", Date.now());
+  location.reload();
+  return true;
+}
+
 async function route() {
   leave?.();
   leave = undefined;
@@ -23,7 +31,7 @@ async function route() {
       leave = page.stop;
     }
   } catch (error) {
-    toast(reason(error));
+    if (!renewed(error)) toast(reason(error));
   }
 }
 

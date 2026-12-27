@@ -26,7 +26,13 @@ const press = (name) => page.getByRole("button", { name, exact: true }).click();
 const visitor = await person("0.05"), wallet = await giveWallet(page, [visitor], { chainId: 97, client });
 const short = (address) => `${address.slice(0, 6)}…${address.slice(-4)}`;
 
-await page.goto(`${url}#/new`);
+// The site is updated while somebody has it open, and the part that they go to next has another name by then.
+await page.goto(url);
+await page.route("**/code/**", (route) => route.abort(), { times: 1 });
+await page.getByRole("navigation").getByRole("link", { name: "Start a draw" }).click();
+await page.getByLabel("Token name").waitFor();
+errors.length = 0;
+
 await page.getByLabel("Token name").fill("Seen in a browser");
 await page.getByLabel("Symbol").fill("SEEN");
 await page.getByLabel("Ticket price").fill("500");
