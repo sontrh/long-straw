@@ -32,6 +32,7 @@ const wallet = createWalletClient({ account, chain: bscTestnet, transport: http(
 const log = (...words) => console.log(new Date().toISOString().slice(0, 19), ...words);
 const finished = new Set(); // draws with nothing left to do
 const carried = new Map(); // when each draw had its last batch
+const refused = new Map(); // when Flap last turned a launch down. It may be too small, and then it never works
 
 /** Send a call if a dry run says it works. Resolves to true once it is in a block. */
 async function send(draw, functionName, args) {
@@ -92,8 +93,9 @@ async function tend(launcher, claims) {
   const drawn = BigInt(draw.seed) !== 0n;
   if (drawn && draw.claimCount < draw.entrantCount) await carryClaims(draw, claims);
   const after = await readDraw(client, launcher, chainId);
-  if (after.stage === "ready") {
+  if (after.stage === "ready" && now - (refused.get(launcher) ?? 0) > 600) {
     if (await send(after, "launch", [mineSalt(launcher)])) return tend(launcher, claims);
+    refused.set(launcher, now);
   }
   if (after.stage === "launched" || after.stage === "calledOff") {
     if (drawn) await settle(after, await readClaims(client, after), (claim) => !claim.settled);

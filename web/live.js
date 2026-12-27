@@ -11,7 +11,7 @@ import { makeClaim, strawFor, ticketFromFile, ticketFromSignature, ticketMessage
 import { clock, el, fist, percent, place, reason, save, short, show, table, toast, wait } from "./ui.js";
 import { address, connectWallet, signMessage, write } from "./wallet.js";
 
-const CHAIN = 97, network = networks[CHAIN];
+const CHAIN = 97, DAY = 86_400, network = networks[CHAIN];
 export const client = connect(CHAIN);
 const now = () => Date.now() / 1000;
 const same = (a, b) => a?.toLowerCase() === b?.toLowerCase();
@@ -52,7 +52,7 @@ function kept(launcher, wallet) {
 
 /** @param came  the proof of somebody who came forward, if there is one in the link */
 export function drawPage(root, launcher, came) {
-  let alive = true, draw, entrants = [], claims = [], quote, working = false, chosen = null, typed = "";
+  let alive = true, draw, entrants = [], claims = [], quote, shown, stale = false, working = false, chosen = null, typed = "";
   const mine = el(".sheet.dark"), everyone = el(".sheet"), head = el("div"), forward = el("div"), check = el("section.sheet", { hidden: true, style: { "margin-top": "22px" } });
   show(root, el("p", el("span.wait"), "Reading the chain…"));
 
@@ -73,22 +73,31 @@ export function drawPage(root, launcher, came) {
   const call = async (functionName, args, value) => sent(await write(client, { address: launcher, abi: strawAbi, functionName, args, value }));
 
   async function refresh(force) {
-    const fresh = await readDraw(client, launcher), before = draw && `${draw.stage} ${draw.entrantCount} ${draw.claimCount} ${address()}`;
-    draw = fresh;
+    draw = await readDraw(client, launcher);
     quote = await quoteOf(draw.config.quoteToken);
-    if (entrants.length !== draw.entrantCount) entrants = await readEntrants(client, draw);
-    if (claims.length !== draw.claimCount || draw.stage === "launched") claims = await readClaims(client, draw);
+    const over = ["launched", "calledOff"].includes(draw.stage), unpaid = (list) => over && list.some(({ settled }) => !settled);
+    if (force || entrants.length !== draw.entrantCount || (!BigInt(draw.seed) && unpaid(entrants))) entrants = await readEntrants(client, draw);
+    if (force || claims.length !== draw.claimCount || unpaid(claims)) claims = await readClaims(client, draw);
     if (!alive) return;
-    if (!before) show(root, head, forward, el(".two", mine, everyone), check);
+    if (!shown) show(root, head, forward, el(".two", mine, everyone), check);
     drawHead();
-    if (force || before !== `${draw.stage} ${draw.entrantCount} ${draw.claimCount} ${address()}`) {
+    const before = shown;
+    shown = [draw.stage, now() > timeOf(draw.round) + 1, draw.entrantCount, draw.claimCount, [...entrants, ...claims].filter(({ settled }) => settled).length, address()].join();
+    if (force || before !== shown) {
       drawEveryone();
       if (came && BigInt(draw.seed)) drawForward();
-      // Not while something is under way, or while somebody is typing.
-      if (!working && (force || document.activeElement?.tagName !== "INPUT")) await drawMine();
+      stale = true;
+    }
+    // Not while something is under way, or while somebody is typing. Then later.
+    if (stale && !working && (force || document.activeElement?.tagName !== "INPUT")) {
+      stale = false;
+      await drawMine();
     }
     if (!check.childNodes.length && BigInt(draw.seed)) drawCheck();
   }
+
+  /** Since when the launch could have happened: nobody was left to wait for, or the time was up. */
+  const readySince = () => (claims.length === draw.entrantCount ? Math.min(draw.claimsEnd, ...claims.slice(-1).map(({ time }) => time)) : draw.claimsEnd);
 
   function drawHead() {
     const { config } = draw, odds = draw.entrantCount ? Math.min(1, draw.seats / draw.entrantCount) : 1;
@@ -98,9 +107,10 @@ export function drawPage(root, launcher, came) {
       open: `Entries close in ${clock(draw.closesAt - now())}.${draw.entrantCount < 8 ? ` It takes 8 tickets for a draw: ${8 - draw.entrantCount} to go.` : ""}`,
       drawing: now() < timeOf(draw.round) ? `drand's round ${draw.round.toLocaleString("en")} decides. It comes out in ${clock(timeOf(draw.round) - now())}.` : "The beacon is out. Somebody has to bring it here.",
       claiming: `The ${draw.seats} longest straws shown in the next ${clock(draw.claimsEnd - now())} win.`,
-      ready: "All seats are known. The launch can happen now.",
+      ready: now() < readySince() + 180 ? "All seats are known. The launch can happen now."
+        : `All seats are known, but Flap has not taken the launch so far. That happens when too little money came together. If there is no launch in the next ${clock(draw.claimsEnd + DAY - now())}, everyone gets their money back.`,
       launched: "The token trades on PancakeSwap.",
-      calledOff: BigInt(draw.seed) ? "There was no launch. Everyone gets their money back." : "There was no draw. Everyone gets everything back.",
+      calledOff: BigInt(draw.seed) ? "There was no launch. Whoever shows their straw gets their money back, at any time." : "There was no draw. Everyone gets everything back.",
     }[draw.stage];
     show(head, el("h1", `${config.name} `, el("span.small", config.symbol)),
       draw.stage !== "calledOff" && el("ol.stages", steps.map(([name], i) => el("li", { className: i < place ? "done" : i === place ? "now" : "" }, name))),
@@ -114,11 +124,11 @@ export function drawPage(root, launcher, came) {
   }
 
   function drawEveryone() {
-    const late = claims.some(({ time, seat }) => !seat && time > draw.claimsEnd);
+    const late = claims.filter(({ time, seat }) => !seat && time > draw.claimsEnd).length, missing = now() > draw.claimsEnd ? draw.entrantCount - claims.length : 0;
     show(everyone, el("h2", "Everyone sees"),
       claims.length ? [
-        el("p", `${claims.length} of ${draw.entrantCount} straws are on the table, longest first. The ${draw.seats} longest win.${late ? " Some came too late for a seat." : ""}`),
-        el("ul.straws", table(claims, draw.seats)),
+        el("p", `${claims.length} of ${draw.entrantCount} straws are on the table, longest first. The ${draw.seats} longest win.${late ? ` ${late} came too late for a seat.` : ""}${missing ? ` ${missing} ${missing > 1 ? "are" : "is"} still missing, and the money behind ${missing > 1 ? "them" : "it"} waits.` : ""}`),
+        el("ul.straws", table(claims, draw.seats, { end: draw.claimsEnd })),
         el("h3", { style: { "margin-top": "20px" } }, "Who entered"),
       ] : el("p", draw.entrantCount ? "Who entered:" : "Nobody has entered yet."),
       el("ul.crowd", entrants.map(({ wallet }) => el("li", { className: same(wallet, address()) ? "me" : "" }, short(wallet)))));
@@ -213,7 +223,7 @@ export function drawPage(root, launcher, came) {
             : draw.stage === "ready" ? ["You have a seat. The tokens go to ", wallet, " with the launch."]
               : draw.stage === "launched" ? ["You won. The tokens ", claim.settled ? "are" : "will be", " in ", wallet, "."]
                 : ["There was no launch. Your money ", claim.settled ? "is back in " : "goes back to ", wallet, "."]
-          : ["Not among the longest. Your money ", claim.settled ? "is back in " : "goes back to ", wallet, "."]),
+          : [draw.stage === "calledOff" ? "There was no launch." : claim.time > draw.claimsEnd ? "It came too late for a seat." : "Not among the longest.", " Your money ", claim.settled ? "is back in " : "goes back to ", wallet, "."]),
       !over && !claim.seat && !claim.settled && el("p.buttons", button("Send it now", async () => {
         const number = BigInt(claims.indexOf(claim));
         await call("settle", [number, number + 1n]);

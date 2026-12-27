@@ -55,14 +55,14 @@ export function fist(outs, mine = -1) {
 }
 
 /** The straws on the table, longest first. Once all seats are taken, a line marks what it takes to get one. */
-export function table(claims, seats, { fresh } = {}) {
+export function table(claims, seats, { fresh, end = Infinity } = {}) {
   const sorted = claims.map((claim) => ({ ...claim, length: lengthOf(hexToBytes(claim.straw.slice(2))) }))
     .sort((a, b) => b.length - a.length);
   const seated = sorted.filter(({ seat }) => seat), cut = seated.length < seats ? 0 : seated.at(-1).length;
-  return sorted.map(({ straw, length, seat, recipient }) =>
+  return sorted.map(({ straw, length, seat, recipient, time }) =>
     el(`li${seat ? "" : ".short"}${straw === fresh ? ".new" : ""}${cut ? ".cut" : ""}`, { style: { "--long": length, "--cut": cut } },
       el("span.lane", el("span.bar", { style: { display: "block" } })),
-      el(`span.tag${seat ? ".seat" : ""}`, seat ? "seat" : "refund"),
+      el(`span.tag${seat ? ".seat" : ""}`, seat ? "seat" : time > end ? "too late" : "refund"),
       el("code", { title: recipient }, short(recipient))));
 }
 

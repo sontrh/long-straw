@@ -92,11 +92,11 @@ const inPages = async (count, size, read) => {
   return (await Promise.all(pages)).flat();
 };
 
-/** Every entry, in order: {key, wallet}. */
+/** Every entry, in order: {key, wallet, settled}. */
 export const readEntrants = (client, draw) =>
   inPages(draw.entrantCount, 200, (from, to) =>
     client.readContract({ address: draw.launcher, abi: strawAbi, functionName: "entrants", args: [from, to] }))
-    .then((list) => list.map(({ key, wallet }) => ({ key: "0x" + key.map((part) => part.slice(2)).join(""), wallet })));
+    .then((list) => list.map(({ key, wallet, settled }) => ({ key: "0x" + key.map((part) => part.slice(2)).join(""), wallet, settled })));
 
 /** Every claim, in order: {straw, recipient, time, seat, settled}. */
 export const readClaims = (client, draw) =>

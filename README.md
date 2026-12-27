@@ -184,6 +184,15 @@ The first two draws there, on 27 December 2026, each with 12 tickets of 500 test
 
 Read back from the chain afterwards: all 12 straws shown, the 6 longest in the seats, 83,333,333.33 tokens in each winner's new wallet, 500 dollars back in each other one, 3,000 dollars and 500,000,000 tokens in the pool, its shares burnt, and 2 of the token's smallest unit left in each launcher from rounding.
 
+Then we made draws go wrong on purpose, through the site, in a real browser, on the same day:
+
+| What happened | Draw | How it ended |
+|---|---|---|
+| Three tickets were sold, and a draw takes eight | [`0x6918…bcd8`](https://testnet.bscscan.com/address/0x6918aa6455f39c9dD44ec78308759c451E8dbcd8) | No draw. All three got the price and the deposit back |
+| Two of nine stayed away, and one of them came back after the ten minutes | [`0xD62e…5f60`](https://testnet.bscscan.com/address/0xD62e69E8a7dc9ca166a2D881a32eF56839a35f60) | The launch went ahead on time. The late one had the second longest straw, got no seat, and got the 500 dollars back |
+| Nobody came back in time | [`0x0a2d…13Bd`](https://testnet.bscscan.com/address/0x0a2db1B1bB455BEFc7a9916aA09346a95Dd913Bd) | No launch. All eight got their 500 dollars back when they showed their straws |
+| No bot was running | [`0x220F…Ea19`](https://testnet.bscscan.com/address/0x220F0A5c5FeFD4FA3A26BDF3A02adcbA04DdEa19) | The buttons on the draw's page did it all: beacon, claims, launch and payments |
+
 ## Layout
 
 | | |
