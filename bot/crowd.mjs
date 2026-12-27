@@ -37,6 +37,11 @@ const multicall = parseAbi(["function aggregate3Value((address target, bool allo
 /** A player's keys come from ours and the draw's address, so a restart finds them again. */
 const derive = (launcher, i, what) => privateKeyToAccount("0x" + bytesToHex(keccak(concatBytes(
   hexToBytes(key.slice(2)), hexToBytes(launcher.slice(2)), word(i), utf8ToBytes(what)))));
+/** Which of our players are in a draw. There can be more of them than --players says today. */
+function ours(launcher, entrants) {
+  const wallets = new Set(entrants.map(({ wallet }) => wallet));
+  return Array.from({ length: Math.max(PLAYERS, 50) }, (_, i) => i).filter((i) => wallets.has(derive(launcher, i, "player").address));
+}
 const done = async (hash) => {
   const receipt = await client.waitForTransactionReceipt({ hash, timeout: 60_000 });
   if (receipt.status !== "success") throw new Error(`failed: ${hash}`);
@@ -90,9 +95,8 @@ async function show(draw) {
   const entrants = await readEntrants(client, draw), keys = entrants.map(({ key }) => key);
   const shown = new Set((await readClaims(client, draw)).map(({ straw }) => straw));
   let missing = 0, given = 0;
-  for (let i = 0; i < PLAYERS; i++) {
+  for (const i of ours(draw.launcher, entrants)) {
     const player = derive(draw.launcher, i, "player"), at = { chainId: CHAIN, launcher: draw.launcher };
-    if (!entrants.some(({ wallet }) => wallet === player.address)) continue;
     const ticket = ticketFromSignature(await player.signMessage({ message: ticketMessage(at) }), at), { straw } = strawFor(ticket, draw);
     if (shown.has(straw)) continue;
     missing++;
@@ -114,7 +118,8 @@ async function sweep(draw) {
   if (!over.has(draw.launcher)) over.set(draw.launcher, now() + Number(options.rest));
   if (now() < over.get(draw.launcher)) return;
   const gasPrice = await client.getGasPrice(), fee = gasPrice * 21_000n;
-  const wallets = Array.from({ length: PLAYERS }, (_, i) => ["player", "new wallet"].map((what) => derive(draw.launcher, i, what))).flat();
+  const players = new Set([...Array(PLAYERS).keys(), ...ours(draw.launcher, await readEntrants(client, draw))]); // the first are there for those who got money and could not join
+  const wallets = [...players].flatMap((i) => ["player", "new wallet"].map((what) => derive(draw.launcher, i, what)));
   const balances = await Promise.all(wallets.map(({ address }) => client.getBalance({ address })));
   let sum = 0n;
   for (const [i, from] of wallets.entries()) {

@@ -9,7 +9,7 @@
   "scripts": {
     "build": "node web/build.mjs",
     "test": "node --test \"test/js/*.test.mjs\"",
-    "e2e": "node test/e2e/practice.mjs && node test/e2e/draw.mjs && node test/e2e/site.mjs",
+    "e2e": "node test/e2e/practice.mjs && node test/e2e/draw.mjs && node test/e2e/site.mjs && node test/e2e/crowd.mjs",
     "fixtures": "node test/fixtures/make.mjs"
   },
   "dependencies": {

@@ -145,7 +145,7 @@ npm test            # the JavaScript
 
 - **The contracts**, 57 tests. Real drand beacons, proofs made by the page's code and by a second prover written in Solidity, every refusal, every way to a refund, and a fuzz test that checks after each step that the contract holds what it owes.
 - **On a copy of BNB Testnet**, 3 tests against Flap's real Portal: a draw paid in dollars, one paid in BNB, and one that Flap refuses. Set `BSC_TESTNET_RPC_URL` to run them.
-- **End to end**, in real time, with a live beacon: `npm run e2e` plays whole draws with the real bot, from code and from a real browser.
+- **End to end**, in real time, with a live beacon: `npm run e2e` plays whole draws with the real bots, from code and from a real browser.
 - **Do the tests notice?** The contracts were broken on purpose in 43 ways, one at a time: a missing equation in the proof, one seat too many, a payment made twice. The tests caught every one.
 
 ## Limits
