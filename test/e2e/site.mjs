@@ -49,6 +49,7 @@ await page.getByText("User rejected the request").waitFor();
 await press("Enter the draw");
 await page.getByText("You are in. Come back").waitFor();
 assert.equal(wallet.sent.length, 4, "a draw, the test dollars, the approval and the entry, and nothing twice");
+assert.equal(wallet.asked.filter((method) => method === "personal_sign").length, 1, "one signature");
 assert.equal(wallet.added.chainName, "BNB Smart Chain Testnet");
 // The wallet knows this page by now, so nobody has to connect it again.
 await page.reload();

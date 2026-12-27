@@ -169,7 +169,7 @@ export function drawPage(root, launcher, came) {
     }
     if (!BigInt(draw.seed)) {
       return show(mine, title, el("p", draw.stage === "calledOff" ? "The draw was called off. Your whole payment goes back to this wallet." : "You are in. Come back when the straws are drawn."),
-        draw.stage !== "calledOff" && el("p.note", "Your ticket is in this browser. Save it as a file too: without it, nobody can claim for you."),
+        draw.stage !== "calledOff" && el("p.note", "Your ticket is in this browser. Save it as a file to claim from another one. If both are gone, this wallet makes it again by signing the same message."),
         el("p.buttons", button("Save my ticket", async () => save(`long-straw-${draw.config.symbol}.json`, saved.file))), actions());
     }
     return drawClaim(title, saved);
@@ -196,7 +196,7 @@ export function drawPage(root, launcher, came) {
       el("p.buttons", button("Enter the draw", async () => {
         const wallet = address(), price = draw.config.ticketPrice, token = draw.config.quoteToken;
         at(0);
-        const ticket = ticketFromSignature(await signMessage(ticketMessage({ chainId: CHAIN, launcher })), { chainId: CHAIN, launcher });
+        const { ticket } = kept(launcher, wallet) ?? { ticket: ticketFromSignature(await signMessage(ticketMessage({ chainId: CHAIN, launcher })), { chainId: CHAIN, launcher }) };
         keep(wallet, ticket);
         if (!native) {
           const read = (functionName, args) => client.readContract({ address: token, abi: tokenAbi, functionName, args });
