@@ -76,6 +76,9 @@ thead th { border-top: 0; }
 .fist i { width: 17px; height: calc(122px + var(--out, 0) * 135px); border-radius: 4px 4px 0 0; transition: height .9s cubic-bezier(.2, 1.2, .4, 1);
   background: linear-gradient(90deg, #0000 62%, #0000001c 62%), repeating-linear-gradient(-28deg, #ffffff52 0 5px, #0000 5px 15px), var(--straw); transform: rotate(var(--tilt, 0deg)); transform-origin: 50% 100%; }
 .fist i.mine { background: linear-gradient(90deg, #0000 62%, #0000001c 62%), repeating-linear-gradient(-28deg, #ffffff66 0 5px, #0000 5px 15px), var(--gold); }
+/* Bent, as in the logo: a straight one looks like a finger. */
+.fist i.mine::before { content: ""; position: absolute; left: 0; bottom: calc(100% - 13px); width: 100%; height: 66px; border-radius: 3px 3px 9px 9px; background: inherit; transform: rotate(62deg); transform-origin: 50% calc(100% - 8.5px); }
+.fist i.mine { border-radius: 9px 9px 0 0; }
 .fist i.away { background: linear-gradient(90deg, #0000 62%, #0000001c 62%), var(--short); opacity: .75; }
 .fist::after { content: ""; position: absolute; inset: auto 0 0; margin: auto; width: min(290px, 92%); height: 184px; background: url(hand.svg) center bottom / contain no-repeat; filter: drop-shadow(0 9px 9px #4a362044); }
 
