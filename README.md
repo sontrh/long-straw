@@ -18,6 +18,8 @@ Long Straw is a launcher for [Flap Pool Launch](https://docs.flap.sh) on BNB Cha
 
 **[Try it in your browser](https://sontrh.github.io/long-straw/#/try)**: the real contracts and a live random beacon, no wallet needed. It takes a minute.
 
+**[Watch the film](https://youtu.be/M-Kx662oDnY)** (2:17).
+
 An entry for the [BNB Privacy Hackathon](https://www.hackquest.io/hackathons/BNB-Privacy-Hackathon), Flap track.
 
 ## Contents
