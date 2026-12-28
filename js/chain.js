@@ -105,7 +105,7 @@ export const readClaims = (client, draw) =>
 
 export async function readLaunchers(client, factory, newest = 30) {
   const count = await client.readContract({ address: factory, abi: factoryAbi, functionName: "count" });
-  const from = count > BigInt(newest) ? count - BigInt(newest) : 0n;
+  const from = BigInt(Math.max(0, Number(count) - newest));
   const list = await client.readContract({ address: factory, abi: factoryAbi, functionName: "launchers", args: [from, count] });
   return [...list].reverse();
 }

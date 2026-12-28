@@ -191,6 +191,7 @@ Then we made draws go wrong on purpose, through the site, in a real browser, on 
 | Three tickets were sold, and a draw takes eight | [`0x6918…bcd8`](https://testnet.bscscan.com/address/0x6918aa6455f39c9dD44ec78308759c451E8dbcd8) | No draw. All three got the price and the deposit back |
 | Two of nine stayed away, and one of them came back after the ten minutes | [`0xD62e…5f60`](https://testnet.bscscan.com/address/0xD62e69E8a7dc9ca166a2D881a32eF56839a35f60) | The launch went ahead on time. The late one had the second longest straw, got no seat, and got the 500 dollars back |
 | Nobody came back in time | [`0x0a2d…13Bd`](https://testnet.bscscan.com/address/0x0a2db1B1bB455BEFc7a9916aA09346a95Dd913Bd) | No launch. All eight got their 500 dollars back when they showed their straws |
+| Two of eight came back, and Flap would not open a pool for so little | [`0xc060…37EA`](https://testnet.bscscan.com/address/0xc060077F2b26BcBfdEDA83836BD29Df7d9B437EA) | Called off after a day. [Both got their 500 dollars back](https://testnet.bscscan.com/tx/0x3ffd24dda47ee143451beb7086c648612846bd27ff65ff23d5189920fadf8545), and the other six can take theirs whenever they show their straws |
 | No bot was running | [`0x220F…Ea19`](https://testnet.bscscan.com/address/0x220F0A5c5FeFD4FA3A26BDF3A02adcbA04DdEa19) | The buttons on the draw's page did it all: beacon, claims, launch and payments |
 
 ## Layout

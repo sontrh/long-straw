@@ -136,16 +136,21 @@ log("crowd", account.address);
 let opened = 0, left = Number(options.draws);
 for (;;) {
   try {
-    const draws = await Promise.all((await readLaunchers(client, factory, 12)).map((launcher) => readDraw(client, launcher)));
-    // The minute is for nodes that are a little behind.
-    if (left > 0 && !draws.some(({ stage, creator }) => stage === "open" && creator === account.address) && now() - opened > 60) {
+    const launchers = await readLaunchers(client, factory, Infinity), draws = [];
+    for (const launcher of launchers) if (over.get(launcher) !== Infinity || !allShown.has(launcher)) draws.push(await readDraw(client, launcher));
+    // Ours has to be among the newest, or nobody finds it on the page. The minute is for nodes that are a little behind.
+    const seen = new Set(launchers.slice(0, 20));
+    if (left > 0 && !draws.some(({ launcher, stage, creator }) => seen.has(launcher) && stage === "open" && creator === account.address) && now() - opened > 60) {
       await open();
       opened = now();
       left--;
     }
     for (const draw of draws) if (draw.stage === "open" && draw.closesAt - now() > 45) await join(draw);
     for (const draw of draws) if (["launched", "calledOff"].includes(draw.stage)) await sweep(draw);
-    for (const draw of draws) if (["claiming", "ready", "launched", "calledOff"].includes(draw.stage) && BigInt(draw.seed) && draw.claimCount < draw.entrantCount) await show(draw);
+    for (const draw of draws) if (["claiming", "ready", "launched", "calledOff"].includes(draw.stage)) {
+      if (BigInt(draw.seed) && draw.claimCount < draw.entrantCount) await show(draw);
+      else if (["launched", "calledOff"].includes(draw.stage)) allShown.add(draw.launcher);
+    }
   } catch (error) {
     log("trouble:", error.shortMessage ?? error.message);
   }

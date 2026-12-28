@@ -31,6 +31,7 @@ const client = connect(chainId, options.rpc);
 const wallet = createWalletClient({ account, chain: bscTestnet, transport: http(options.rpc ?? network.rpc[0]) });
 const log = (...words) => console.log(new Date().toISOString().slice(0, 19), ...words);
 const finished = new Set(); // draws with nothing left to do
+const waits = new Map(); // draws that are over, but for people who never came: {until, claims}
 const carried = new Map(); // when each draw had its last batch
 const refused = new Map(); // when Flap last turned a launch down. It may be too small, and then it never works
 
@@ -106,14 +107,18 @@ async function tend(launcher, claims) {
       await settle(after, entrants, (entrant) => !entrant.settled);
     }
     if (!drawn || after.claimCount === after.entrantCount) finished.add(launcher);
+    else waits.set(launcher, { until: now + 600, claims: claims.filter((claim) => claim.launcher === launcher.toLowerCase()).length });
   }
 }
 
 async function round() {
-  const launchers = (await readLaunchers(client, factory)).filter((launcher) => !finished.has(launcher));
+  // All of them: a draw that takes entries for days must not be forgotten because many others began after it.
+  const launchers = (await readLaunchers(client, factory, Infinity)).filter((launcher) => !finished.has(launcher));
   if (!launchers.length) return;
   const claims = await fetchClaims(chainId, undefined, relays);
   for (const launcher of launchers) {
+    const rest = waits.get(launcher);
+    if (rest && Date.now() / 1000 < rest.until && claims.filter((claim) => claim.launcher === launcher.toLowerCase()).length === rest.claims) continue;
     try {
       await tend(launcher, claims);
     } catch (error) {

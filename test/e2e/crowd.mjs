@@ -4,7 +4,7 @@ import assert from "node:assert/strict";
 import { spawn } from "node:child_process";
 import fs from "node:fs";
 import path from "node:path";
-import { readClaims, readDraw, readEntrants, readLaunchers } from "../../js/chain.js";
+import { encodeConfig, PORTAL, portalAbi, readClaims, readDraw, readEntrants, readLaunchers } from "../../js/chain.js";
 import { pause, setStage } from "./stage.mjs";
 
 const PLAYERS = 8;
@@ -34,6 +34,10 @@ const launcher = await patience("the players", 60, async () => {
 bot.kill();
 start("--players", "3", "--draws", "0");
 log("switched off after", PLAYERS, "players had joined, and on again with 3");
+// Many others begin in the meantime. Nobody may forget the first one for that.
+const busy = await person("1"), config = encodeConfig({ ...(await readDraw(client, launcher)).config, name: "One of many", closesAt: BigInt(Math.floor(Date.now() / 1000) + 86_000), gate: "0x000000000000000000000000000000000000dEaD" });
+for (let i = 0; i < 35; i++) await client.waitForTransactionReceipt({ hash: await busy.wallet.writeContract({ address: PORTAL, abi: portalAbi, functionName: "newLauncher", args: [factory, config] }) });
+assert.ok(!(await readLaunchers(client, factory)).includes(launcher), "35 newer draws");
 
 const draw = await until(launcher, ["launched", "calledOff"], 200);
 assert.equal(draw.stage, "launched");
