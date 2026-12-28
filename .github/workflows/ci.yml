@@ -11,35 +11,41 @@ permissions:
 
 jobs:
   contracts:
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     steps:
       - uses: actions/checkout@v4
         with:
           submodules: recursive
       - uses: foundry-rs/foundry-toolchain@v1
+        with:
+          version: v1.2.3
       - run: forge fmt --check
       - run: forge build --sizes --skip test
       - run: forge test --no-match-path "test/fork/*"
 
   flap:
     # Against Flap's real Portal, on a copy of BNB Testnet.
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     steps:
       - uses: actions/checkout@v4
         with:
           submodules: recursive
       - uses: foundry-rs/foundry-toolchain@v1
+        with:
+          version: v1.2.3
       - run: forge test --match-path "test/fork/*" -vv
         env:
           BSC_TESTNET_RPC_URL: https://bsc-testnet-rpc.publicnode.com
 
   javascript:
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     steps:
       - uses: actions/checkout@v4
         with:
           submodules: recursive
       - uses: foundry-rs/foundry-toolchain@v1
+        with:
+          version: v1.2.3
       - uses: actions/setup-node@v4
         with:
           node-version: 24
