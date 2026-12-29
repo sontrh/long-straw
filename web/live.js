@@ -72,7 +72,8 @@ export function drawPage(root, launcher, came) {
     return node;
   };
   const sent = async (hash) => {
-    const receipt = await client.waitForTransactionReceipt({ hash });
+    // Two blocks more than needed: a public node is many machines, and the next question may go to one that is behind.
+    const receipt = await client.waitForTransactionReceipt({ hash, confirmations: 3 });
     if (receipt.status !== "success") throw new Error("The chain refused that transaction.");
   };
   const call = async (functionName, args, value) => sent(await write(client, { address: launcher, abi: strawAbi, functionName, args, value }));

@@ -77,7 +77,8 @@ export function newDraw(root) {
         taxBps: BigInt(values.taxBps), gate: values.gate || ZERO,
       };
       const hash = await write(client, { address: PORTAL, abi: portalAbi, functionName: "newLauncher", args: [network.factory, encodeConfig(config)] });
-      const receipt = await client.waitForTransactionReceipt({ hash });
+      // Two blocks more than needed: a public node is many machines, and the next question may go to one that is behind.
+      const receipt = await client.waitForTransactionReceipt({ hash, confirmations: 3 });
       const [log] = parseEventLogs({ abi: portalAbi, eventName: "FlapNewLauncherCreated", logs: receipt.logs });
       location.hash = `#/draw/${log.args.launcher}`;
     } catch (error) {
