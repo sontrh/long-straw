@@ -7,6 +7,7 @@ import {StrawFactory} from "src/StrawFactory.sol";
 import {Config, StrawLauncher} from "src/StrawLauncher.sol";
 import {IPortal} from "src/flap/IPortal.sol";
 import {LaunchVaultAddresses} from "src/flap/LaunchVaultAddresses.sol";
+import {LiveChain} from "test/support/LiveChain.sol";
 import {MockPortal, MockToken} from "test/support/MockPortal.sol";
 import {Table} from "test/support/Table.sol";
 
@@ -22,7 +23,7 @@ interface IRouter {
 
 /// The whole draw against Flap's real Pool Launch Portal on BNB Testnet. Nothing of Flap's is a mock here.
 /// Needs BSC_TESTNET_RPC_URL; skipped without it.
-contract FlapForkTest is Table {
+contract FlapForkTest is Table, LiveChain {
     using stdJson for string;
 
     address constant TEST_USD = 0x190C989D5665a0e404B444b53CAE9AbCfb600157;
@@ -35,7 +36,7 @@ contract FlapForkTest is Table {
             vm.skip(true);
             return;
         }
-        vm.createSelectFork(url);
+        copy(url);
         string memory json = vm.readFile("test/fixtures/beacons.json");
         round = uint64(json.readUint(".beacons[0].round"));
         beacon = json.readBytes(".beacons[0].signature");

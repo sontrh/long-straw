@@ -27,7 +27,7 @@ export async function setStage(port = 8547) {
   };
   process.on("exit", stop);
 
-  run("anvil", ["--fork-url", FORK, "--port", String(port), "--chain-id", "97", "--hardfork", "prague", "--block-time", "1", "--silent"]);
+  run("anvil", ["--fork-url", FORK, "--fork-block-number=-5", "--port", String(port), "--chain-id", "97", "--hardfork", "prague", "--block-time", "1", "--silent"]);
   const client = connect(97, rpc);
   // Until the copy has made a block of its own, it asks the public node for the newest one, and that node may not have it yet.
   for (let tries = 0, first; ; tries++) {
