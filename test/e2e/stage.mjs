@@ -29,8 +29,14 @@ export async function setStage(port = 8547) {
 
   run("anvil", ["--fork-url", FORK, "--port", String(port), "--chain-id", "97", "--hardfork", "prague", "--block-time", "1", "--silent"]);
   const client = connect(97, rpc);
-  for (let tries = 0; ; tries++) {
-    try { await client.getBlockNumber(); break; } catch (error) { if (tries > 60) throw error; await pause(0.5); }
+  // Until the copy has made a block of its own, it asks the public node for the newest one, and that node may not have it yet.
+  for (let tries = 0, first; ; tries++) {
+    try {
+      const now = await client.getBlockNumber({ cacheTime: 0 });
+      if (now > (first ??= now)) break;
+      if (tries > 60) throw new Error("the copy of the chain makes no blocks");
+    } catch (error) { if (tries > 60) throw error; }
+    await pause(0.5);
   }
   // The copy fetches what it needs from the real chain, one slot at a time. Fetch the token once, before the crowd comes.
   await client.readContract({ address: USD, abi: tokenAbi, functionName: "balanceOf", args: [PORTAL] });
