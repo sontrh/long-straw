@@ -21,17 +21,26 @@ interface IRouter {
     ) external;
 }
 
-/// The whole draw against Flap's real Pool Launch Portal on BNB Testnet. Nothing of Flap's is a mock here.
-/// Needs BSC_TESTNET_RPC_URL; skipped without it.
-contract FlapForkTest is Table, LiveChain {
+interface IProxyAdmin {
+    function owner() external view returns (address);
+}
+
+/// The whole draw against Flap's real Pool Launch Portal, on a copy of a live chain. Nothing of Flap's is a mock here.
+/// Each chain needs its RPC variable; its tests are skipped without it.
+abstract contract FlapForkTest is Table, LiveChain {
     using stdJson for string;
 
-    address constant TEST_USD = 0x190C989D5665a0e404B444b53CAE9AbCfb600157;
-    address constant ROUTER = 0xc9D63ddCB9549578057EAB6A83a543DdFEE2b8c3;
+    address immutable DOLLAR;
+    address immutable ROUTER;
+    string rpc;
     address constant TOKEN_IMPL = 0x7777c57ff7dc441c1715b2e36fa581c48B782222;
 
-    function setUp() public override {
-        string memory url = vm.envOr("BSC_TESTNET_RPC_URL", string(""));
+    constructor(string memory rpc_, address dollar, address router) {
+        (rpc, DOLLAR, ROUTER) = (rpc_, dollar, router);
+    }
+
+    function setUp() public virtual override {
+        string memory url = vm.envOr(rpc, string(""));
         if (bytes(url).length == 0) {
             vm.skip(true);
             return;
@@ -46,12 +55,12 @@ contract FlapForkTest is Table, LiveChain {
 
         portal = MockPortal(LaunchVaultAddresses.hub()); // the real Portal; only its real functions are called
         factory = new StrawFactory(address(portal), TIP, GAS_MONEY);
-        usd = MockToken(TEST_USD);
+        usd = MockToken(DOLLAR);
     }
 
-    function test_aDrawPaidInTestDollarsLaunchesOnFlap() public {
+    function test_aDrawPaidInDollarsLaunchesOnFlap() public {
         Config memory c = _config();
-        c.quoteToken = TEST_USD;
+        c.quoteToken = DOLLAR;
         c.ticketPrice = 400 ether;
         c.seats = 10;
         _launchFor(c, 24);
@@ -65,7 +74,7 @@ contract FlapForkTest is Table, LiveChain {
         uint256 share = ERC20(token).balanceOf(winner);
         assertEq(share, straw.SEAT_SUPPLY() / straw.seatsTaken());
         address[] memory path = new address[](2);
-        (path[0], path[1]) = (token, TEST_USD);
+        (path[0], path[1]) = (token, DOLLAR);
         vm.startPrank(winner);
         ERC20(token).approve(ROUTER, share);
         IRouter(ROUTER).swapExactTokensForTokensSupportingFeeOnTransferTokens(
@@ -137,7 +146,7 @@ contract FlapForkTest is Table, LiveChain {
             vm.deal(_wallet(i), value);
             vm.startPrank(_wallet(i));
             if (quote != address(0)) {
-                usd.mint(_wallet(i), price);
+                deal(quote, _wallet(i), price);
                 usd.approve(address(straw), price);
             }
             straw.enter{value: value}(key);
@@ -161,5 +170,47 @@ contract FlapForkTest is Table, LiveChain {
                 if eq(and(keccak256(add(input, 32), 85), 0xffff), 0x7777) { break }
             }
         }
+    }
+}
+
+contract FlapOnTestnetTest is FlapForkTest {
+    constructor()
+        FlapForkTest(
+            "BSC_TESTNET_RPC_URL",
+            0x190C989D5665a0e404B444b53CAE9AbCfb600157, // Flap's test dollars
+            0xc9D63ddCB9549578057EAB6A83a543DdFEE2b8c3
+        )
+    {}
+}
+
+/// On BNB Chain, Flap opens each factory itself, after a review. On this copy the test does it in Flap's place.
+contract FlapOnBnbChainTest is FlapForkTest {
+    address constant FLAP_ADMIN = 0x0000Ed588dfc01749C20bA69b5f8c77d706E0000;
+
+    constructor()
+        FlapForkTest(
+            "BSC_RPC_URL",
+            0x55d398326f99059fF775485246999027B3197955, // Tether's USDT
+            0x10ED43C718714eb63d5aA57B78B54704E256024E
+        )
+    {}
+
+    function setUp() public override {
+        super.setUp();
+        if (address(factory) == address(0)) return;
+        _open(true);
+    }
+
+    function test_beforeFlapOpensTheFactoryNobodyCanStartADraw() public {
+        _open(false);
+        Config memory c = _config();
+        vm.prank(creator);
+        vm.expectRevert(abi.encodeWithSelector(bytes4(0xa8a3c683), address(factory))); // the Portal names the factory
+        portal.newLauncher(address(factory), abi.encode(c));
+    }
+
+    function _open(bool open) private {
+        vm.prank(IProxyAdmin(FLAP_ADMIN).owner());
+        IPortal(address(portal)).setLauncherFactoryMultiplier(address(factory), 10_000, open);
     }
 }

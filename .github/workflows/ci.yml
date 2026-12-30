@@ -24,7 +24,7 @@ jobs:
       - run: forge test --no-match-path "test/fork/*"
 
   flap:
-    # Against Flap's real Portal, on a copy of BNB Testnet.
+    # Against Flap's real Portal, on copies of BNB Chain and BNB Testnet.
     runs-on: ubuntu-24.04
     steps:
       - uses: actions/checkout@v4
@@ -35,6 +35,7 @@ jobs:
           version: v1.2.3
       - run: forge test --match-path "test/fork/*" -vv
         env:
+          BSC_RPC_URL: https://bsc-dataseed.bnbchain.org
           BSC_TESTNET_RPC_URL: https://bsc-testnet-rpc.publicnode.com
 
   javascript:

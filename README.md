@@ -146,13 +146,13 @@ npm test            # the JavaScript
 ```
 
 - **The contracts**, 57 tests. Real drand beacons, proofs made by the page's code and by a second prover written in Solidity, every refusal, every way to a refund, and a fuzz test that checks after each step that the contract holds what it owes.
-- **On a copy of BNB Testnet**, 3 tests against Flap's real Portal: a draw paid in dollars, one paid in BNB, and one that Flap refuses. Set `BSC_TESTNET_RPC_URL` to run them.
+- **On copies of BNB Chain and BNB Testnet**, 7 tests against Flap's real Portal. On each: a draw paid in dollars, one paid in BNB, and one that Flap refuses. On BNB Chain the dollars are Tether's USDT, and the test opens the factory in Flap's place. Until that is done nobody can start a draw there, which is the seventh test. Set `BSC_RPC_URL` and `BSC_TESTNET_RPC_URL` to run them.
 - **End to end**, in real time, with a live beacon: `npm run e2e` plays whole draws with the real bots, from code and from a real browser. The wallet in it treats the page as MetaMask does, and its owner says no half way. The practice round also passes in Firefox and WebKit: `BROWSER=firefox node test/e2e/practice.mjs`.
 - **Do the tests notice?** The contracts were broken on purpose in 43 ways, one at a time: a missing equation in the proof, one seat too many, a payment made twice. The tests caught every one.
 
 ## Limits
 
-- **It has not been audited.** It runs on BNB Testnet, with play money. On mainnet, Flap reviews each factory before it lets it launch.
+- **It has not been audited.** It runs on BNB Testnet, with play money. On BNB Chain, Flap reviews each factory before it lets it launch. On a copy of BNB Chain [the whole draw already works](#tests).
 - **It hides who won, not who entered.** Entering is a public transaction.
 - **A crowd is only as good as its members.** If one person holds most of the tickets, everybody else hides among the few that are left.
 - **One ticket per wallet is not one per person.** Without a gate, somebody with many wallets has many tickets. They pay for each, and all have the same chance.
