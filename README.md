@@ -172,10 +172,12 @@ npm test            # the JavaScript
 
 | | BNB Testnet |
 |---|---|
-| Factory | [`0x57ee2cb78e0cb5a24344466255f406ac9516305c`](https://testnet.bscscan.com/address/0x57ee2cb78e0cb5a24344466255f406ac9516305c) |
+| Factory | [`0x1ff77902becdca7cad62554ecaa62123fc8d97ad`](https://testnet.bscscan.com/address/0x1ff77902becdca7cad62554ecaa62123fc8d97ad) |
 | Flap Portal | [`0x000042108465206185A077Edc3F3fd2b49060000`](https://testnet.bscscan.com/address/0x000042108465206185A077Edc3F3fd2b49060000) |
 
-The first two draws there, on 27 December 2026, each with 12 tickets of 500 test dollars and 6 seats, all played by our own bots:
+This factory is a fresh copy, from 31 December 2026, so that the list of live draws is not full of our tests. The draws below ran in [an earlier copy with the same code](https://testnet.bscscan.com/address/0x57ee2cb78e0cb5a24344466255f406ac9516305c).
+
+The first two, on 27 December 2026, each with 12 tickets of 500 test dollars and 6 seats, all played by our own bots:
 
 | | Draw 1 | Draw 2 |
 |---|---|---|

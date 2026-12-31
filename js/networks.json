@@ -7,7 +7,7 @@
       "https://data-seed-prebsc-1-s1.bnbchain.org:8545"
     ],
     "explorer": "https://testnet.bscscan.com",
-    "factory": "0x57ee2cb78e0cb5a24344466255f406ac9516305c",
+    "factory": "0x1ff77902becdca7cad62554ecaa62123fc8d97ad",
     "quotes": {
       "0x190C989D5665a0e404B444b53CAE9AbCfb600157": {
         "symbol": "USD",
